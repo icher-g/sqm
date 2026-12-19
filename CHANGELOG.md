@@ -5,6 +5,9 @@
 ### Changed
 - Future Maven Central releases generate only required MD5/SHA-1 checksums and exclude the standalone playground REST application to reduce publishing file count and size. The reusable playground API remains published.
 
+### Fixed
+- Recursive transformations preserve table aliases and derived column aliases when rebuilding subquery and `VALUES` tables ([#524](https://github.com/icher-g/sqm/issues/524)).
+
 ## [v0.5.1] - 2026-11-07
 
 ### Added

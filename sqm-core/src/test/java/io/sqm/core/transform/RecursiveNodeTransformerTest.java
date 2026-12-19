@@ -179,7 +179,9 @@ class RecursiveNodeTransformerTest {
 
     @Test
     void visitQueryTable() {
-        var qt = tbl(select(lit(1)).build());
+        var qt = tbl(select(lit(1)).build())
+            .as(id("Result", QuoteStyle.DOUBLE_QUOTE))
+            .columnAliases(List.of(id("Value", QuoteStyle.DOUBLE_QUOTE)));
         var transformer = new RecursiveNodeTransformer() {
             @Override
             public Node visitLiteralExpr(LiteralExpr l) {
@@ -187,6 +189,9 @@ class RecursiveNodeTransformerTest {
             }
         };
         var qt2 = (QueryTable) qt.accept(transformer);
+        assertNotSame(qt, qt2);
+        assertEquals(qt.alias(), qt2.alias());
+        assertEquals(qt.columnAliases(), qt2.columnAliases());
         assertEquals(2, qt2.query().matchQuery()
             .select(s -> s.items().getFirst().matchSelectItem()
                 .expr(e -> e.expr().matchExpression()
@@ -198,6 +203,7 @@ class RecursiveNodeTransformerTest {
             .orElse(null)
         );
         var qt3 = (QueryTable) qt.accept(new NothingTransformer());
+        assertSame(qt, qt3);
         assertEquals(1, qt3.query().matchQuery()
             .select(s -> s.items().getFirst().matchSelectItem()
                 .expr(e -> e.expr().matchExpression()
@@ -212,7 +218,7 @@ class RecursiveNodeTransformerTest {
 
     @Test
     void visitValuesTable() {
-        var vt = tbl(rows(row(1, 2, 3)));
+        var vt = tbl(rows(row(1, 2, 3))).as("v").columnAliases("a", "b", "c");
         var rowTransformer = new RecursiveNodeTransformer() {
             @Override
             public Node visitRowExpr(RowExpr v) {
@@ -220,9 +226,11 @@ class RecursiveNodeTransformerTest {
             }
         };
         var vt2 = (ValuesTable) vt.accept(rowTransformer);
-        assertNotEquals(vt.values(), vt2.values());
-        var vt3 = (ValuesTable) vt.accept(new NothingTransformer());
-        assertEquals(vt.values(), vt3.values());
+        assertNotSame(vt, vt2);
+        assertEquals(vt.alias(), vt2.alias());
+        assertEquals(vt.columnAliases(), vt2.columnAliases());
+        assertEquals(rows(row(4, 5, 6)), vt2.values());
+        assertSame(vt, vt.accept(new NothingTransformer()));
     }
 
     @Test
