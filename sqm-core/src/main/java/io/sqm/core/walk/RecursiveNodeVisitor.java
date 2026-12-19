@@ -16,6 +16,17 @@ public abstract class RecursiveNodeVisitor<R> implements NodeVisitor<R> {
     }
 
     /**
+     * Walks a tree starting with the supplied root.
+     * The root and visited descendants pass through {@link #accept(Node)}.
+     *
+     * @param root the root node, or {@code null} for an empty traversal
+     * @return the visitor result for the root, or {@code null} for an empty traversal
+     */
+    public R walk(Node root) {
+        return accept(root);
+    }
+
+    /**
      * Returns the default result for visitor methods.
      *
      * @return default result
@@ -178,9 +189,11 @@ public abstract class RecursiveNodeVisitor<R> implements NodeVisitor<R> {
     }
 
     /**
-     * Accepts a node if non-null.
+     * Dispatches a node to its typed visitor method. Override this method to observe
+     * nodes before typed dispatch and call {@code super.accept(n)} to continue the walk.
+     * The walk passes {@code null} for absent optional children.
      *
-     * @param n node to accept
+     * @param n node to accept, or {@code null} if absent
      * @return visitor result or {@code null} for null input
      */
     protected R accept(Node n) {
@@ -771,7 +784,7 @@ public abstract class RecursiveNodeVisitor<R> implements NodeVisitor<R> {
      */
     @Override
     public R visitValuesTable(ValuesTable t) {
-        t.values().accept(this);
+        accept(t.values());
         return defaultResult();
     }
 
