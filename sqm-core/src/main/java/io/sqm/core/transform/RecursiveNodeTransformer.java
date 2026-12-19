@@ -1026,7 +1026,7 @@ public abstract class RecursiveNodeTransformer implements NodeTransformer {
     public Node visitQueryTable(QueryTable t) {
         var query = apply(t.query());
         if (query != t.query()) {
-            return QueryTable.of(query);
+            return QueryTable.of(query, t.alias(), t.columnAliases());
         }
         return t;
     }
@@ -1041,7 +1041,7 @@ public abstract class RecursiveNodeTransformer implements NodeTransformer {
     public Node visitValuesTable(ValuesTable t) {
         var rows = apply(t.values());
         if (rows != t.values()) {
-            return ValuesTable.of(rows);
+            return ValuesTable.of(rows, t.alias(), t.columnAliases());
         }
         return t;
     }
