@@ -55,13 +55,17 @@ class QueryColumnCollector extends RecursiveNodeVisitor<Void> {
 
 ```java
 var collector = new QueryColumnCollector();
-query.accept(collector);
+collector.walk(query);
 Set<String> usedColumns = collector.getColumns();
 usedColumns.forEach(System.out::println);
 ```
 
 This visitor automatically traverses all expressions, so you only need to override the specific node type you want to handle (in this case `ColumnExpr`).
-The recursive base visitor (`RecursiveNodeVisitor`) ensures all sub-nodes are visited.
+
+To observe every visited node, override the protected `accept(Node)` method.
+Start with `collector.walk(query)` to include the root in this callback. Handle `null`
+for absent optional children and call `super.accept(node)` to continue with typed
+dispatch and traversal.
 
 ---
 

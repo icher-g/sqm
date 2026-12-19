@@ -2,17 +2,52 @@ package io.sqm.core.walk;
 
 import io.sqm.core.ColumnExpr;
 import io.sqm.core.ComparisonOperator;
+import io.sqm.core.Node;
 import io.sqm.core.Query;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Set;
 
 import static io.sqm.dsl.Dsl.*;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 public class RecursiveNodeVisitorAllNodesTraversalTest {
+
+    @Test
+    void walkVisitsRootAndValuesRowsThroughGenericHook() {
+        var first = lit(1);
+        var second = lit(2);
+        var firstRow = row(first);
+        var secondRow = row(second);
+        var rowList = rows(firstRow, secondRow);
+        var values = tbl(rowList).as("v").columnAliases("n");
+        var projection = star();
+        var query = select(projection).from(values).build();
+        var visited = new ArrayList<Node>();
+        var visitor = new RecursiveNodeVisitor<String>() {
+            @Override
+            protected String accept(Node node) {
+                if (node != null) {
+                    visited.add(node);
+                }
+                return super.accept(node);
+            }
+
+            @Override
+            protected String defaultResult() {
+                return "visited";
+            }
+        };
+
+        assertEquals("visited", visitor.walk(query));
+        assertNull(visitor.walk(null));
+        assertEquals(List.of(query, projection, values, rowList, firstRow, first, secondRow, second), visited);
+    }
 
     @Test
     void selectQuery_covers_most_nodes() {
