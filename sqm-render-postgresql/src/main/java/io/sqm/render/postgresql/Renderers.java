@@ -1,6 +1,9 @@
 package io.sqm.render.postgresql;
 
+import io.sqm.render.spi.Renderer;
 import io.sqm.render.spi.RenderersRepository;
+
+import static io.sqm.render.ansi.Renderers.ansiCopy;
 
 /**
  * Factory for PostgreSQL renderers repository.
@@ -20,6 +23,21 @@ public final class Renderers {
     public static RenderersRepository postgres() {
         if (repository == null) {
             repository = registerDefaults(io.sqm.render.ansi.Renderers.ansi());
+        }
+        return repository;
+    }
+
+    /**
+     * Creates an isolated PostgreSQL renderers repository and applies custom renderers after the defaults.
+     * When several renderers target the same node type, the last one takes precedence.
+     *
+     * @param renderers custom renderers in registration order
+     * @return a PostgreSQL renderers repository with the supplied overrides
+     */
+    public static RenderersRepository postgres(Renderer<?>... renderers) {
+        var repository = registerDefaults(ansiCopy());
+        for (var renderer : renderers) {
+            repository.register(renderer);
         }
         return repository;
     }

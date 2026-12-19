@@ -8,6 +8,7 @@
 ### Fixed
 - Recursive transformations preserve table aliases and derived column aliases when rebuilding subquery and `VALUES` tables ([#524](https://github.com/icher-g/sqm/issues/524)).
 - `RecursiveNodeVisitor.walk(root)` includes the root in the generic `accept(Node)` callback, which now also receives row lists under `VALUES` tables ([#523](https://github.com/icher-g/sqm/issues/523)).
+- PostgreSQL accepts custom renderer overrides, including `OrdinalParamExprRenderer` for preserving explicit `$n` parameter references ([#522](https://github.com/icher-g/sqm/issues/522)).
 
 ## [v0.5.1] - 2026-11-07
 
