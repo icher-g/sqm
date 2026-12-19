@@ -16,6 +16,12 @@ var renderCtx = RenderContext.of(new PostgresDialect());
 var sql = renderCtx.render(query).sql();
 ```
 
+Pass one or more `Renderer<?>` instances to `new PostgresDialect(customRenderers)`
+to override renderers for that dialect instance. Use
+`io.sqm.render.postgresql.Renderers.postgres(customRenderers)` when you need the
+repository directly. Each custom repository starts with the PostgreSQL defaults.
+If multiple renderers target the same node type, the last one takes precedence.
+
 ## Oracle Rendering
 
 For Oracle:

@@ -63,6 +63,21 @@ These are typically introduced automatically by the renderer or during parameter
 its SQL spelling. Named, anonymous, and ordinal helpers all belong to the public
 DSL.
 
+For PostgreSQL inspection and round trips, opt into native ordinal markers:
+
+```java
+import io.sqm.render.postgresql.OrdinalParamExprRenderer;
+import io.sqm.render.postgresql.spi.PostgresDialect;
+import io.sqm.render.spi.RenderContext;
+
+var postgres = RenderContext.of(new PostgresDialect(new OrdinalParamExprRenderer()));
+var sql = postgres.render(query).sql();
+```
+
+This mode renders each ordinal using its index. Two occurrences of `param(1)`
+both render as `$1`, and `param(2)` renders as `$2`. `new PostgresDialect()` uses
+JDBC `?` markers. The caller supplies explicit parameter values.
+
 ## Rendering modes
 
 Controlled by:

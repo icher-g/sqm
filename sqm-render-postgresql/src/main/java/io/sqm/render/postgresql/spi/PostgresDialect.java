@@ -17,23 +17,47 @@ public class PostgresDialect implements SqlDialect {
     private final Booleans booleans = new PostgresBooleans();
     private final NullSorting nullSorting = new PostgresNullSorting();
     private final PaginationStyle paginationStyle = new PostgresPaginationStyle();
-    private final RenderersRepository repo = Renderers.postgres();
+    private final RenderersRepository repo;
     private final DialectCapabilities capabilities;
 
     /**
-     * Creates a PostgreSQL dialect for the latest supported major version.
+     * Creates a PostgreSQL dialect for the latest supported major version with JDBC parameter markers.
      */
     public PostgresDialect() {
-        this(SqlDialectVersion.of(18, 0));
+        this(PostgresCapabilities.latest(), Renderers.postgres());
     }
 
     /**
-     * Creates a PostgreSQL dialect for a specific version.
+     * Creates a PostgreSQL dialect for a specific version with JDBC parameter markers.
      *
      * @param version PostgreSQL version used to evaluate feature availability
      */
     public PostgresDialect(SqlDialectVersion version) {
-        this.capabilities = PostgresCapabilities.of(version);
+        this(PostgresCapabilities.of(version), Renderers.postgres());
+    }
+
+    /**
+     * Creates a PostgreSQL dialect for the latest supported major version with custom renderers.
+     *
+     * @param renderers custom renderers applied after the defaults in registration order
+     */
+    public PostgresDialect(Renderer<?>... renderers) {
+        this(PostgresCapabilities.latest(), Renderers.postgres(renderers));
+    }
+
+    /**
+     * Creates a PostgreSQL dialect for a specific version with custom renderers.
+     *
+     * @param version PostgreSQL version used to evaluate feature availability
+     * @param renderers custom renderers applied after the defaults in registration order
+     */
+    public PostgresDialect(SqlDialectVersion version, Renderer<?>... renderers) {
+        this(PostgresCapabilities.of(version), Renderers.postgres(renderers));
+    }
+
+    private PostgresDialect(DialectCapabilities capabilities, RenderersRepository repo) {
+        this.capabilities = capabilities;
+        this.repo = repo;
     }
 
     /**
