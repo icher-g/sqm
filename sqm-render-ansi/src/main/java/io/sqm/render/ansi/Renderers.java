@@ -5,6 +5,7 @@ import io.sqm.render.RowValuesRenderer;
 import io.sqm.render.StatementSequenceRenderer;
 import io.sqm.render.StatementRenderer;
 import io.sqm.render.repos.DefaultRenderersRepository;
+import io.sqm.render.spi.Renderer;
 import io.sqm.render.spi.RenderersRepository;
 
 /**
@@ -36,6 +37,20 @@ public final class Renderers {
      */
     public static RenderersRepository ansiCopy() {
         return registerDefaults(new DefaultRenderersRepository());
+    }
+
+    /**
+     * Creates an isolated ANSI renderer repository and applies the supplied overrides.
+     *
+     * @param renderers overrides applied after defaults, in registration order
+     * @return the customized repository
+     */
+    public static RenderersRepository ansi(Renderer<?>... renderers) {
+        var configured = ansiCopy();
+        for (var renderer : renderers) {
+            configured.register(renderer);
+        }
+        return configured;
     }
 
     private static RenderersRepository registerDefaults(RenderersRepository r) {
@@ -157,6 +172,8 @@ public final class Renderers {
             .register(new StarSelectItemRenderer())
             .register(new StarResultItemRenderer())
             .register(new TableRenderer())
+            .register(new StatementHintRenderer())
+            .register(new TableHintRenderer())
             .register(new SampledTableRenderer())
             .register(new UsingJoinRenderer())
             .register(new ValuesTableRenderer())

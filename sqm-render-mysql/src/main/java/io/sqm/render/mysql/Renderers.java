@@ -1,6 +1,9 @@
 package io.sqm.render.mysql;
 
+import io.sqm.render.spi.Renderer;
 import io.sqm.render.spi.RenderersRepository;
+
+import static io.sqm.render.ansi.Renderers.ansiCopy;
 
 /**
  * Factory for MySQL renderers repository.
@@ -19,9 +22,23 @@ public final class Renderers {
      */
     public static RenderersRepository mysql() {
         if (repository == null) {
-            repository = registerDefaults(io.sqm.render.ansi.Renderers.ansiCopy());
+            repository = registerDefaults(ansiCopy());
         }
         return repository;
+    }
+
+    /**
+     * Creates an isolated MySQL renderer repository and applies the supplied overrides.
+     *
+     * @param renderers overrides applied after defaults, in registration order
+     * @return the customized repository
+     */
+    public static RenderersRepository mysql(Renderer<?>... renderers) {
+        var configured = registerDefaults(ansiCopy());
+        for (var renderer : renderers) {
+            configured.register(renderer);
+        }
+        return configured;
     }
 
     private static RenderersRepository registerDefaults(RenderersRepository renderersRepository) {
@@ -35,6 +52,8 @@ public final class Renderers {
             .register(new ConcatExprRenderer())
             .register(new RegexPredicateRenderer())
             .register(new TableRenderer())
-            .register(new SelectQueryRenderer());
+            .register(TableHintRenderer.DEFAULT)
+            .register(new SelectQueryRenderer())
+            .registerListRenderer(StatementHintListRenderer.DEFAULT);
     }
 }

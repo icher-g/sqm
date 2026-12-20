@@ -4,40 +4,15 @@ import io.sqm.core.ExpressionHintArg;
 import io.sqm.core.Hint;
 import io.sqm.core.IdentifierHintArg;
 import io.sqm.core.QualifiedNameHintArg;
-import io.sqm.core.StatementHint;
 import io.sqm.core.TableHint;
-import io.sqm.core.dialect.SqlFeature;
-import io.sqm.core.dialect.UnsupportedDialectFeatureException;
 import io.sqm.render.SqlWriter;
-import io.sqm.render.mysql.spi.MySqlDialect;
-import io.sqm.render.mysql.spi.MySqlOptimizerHintNormalizationPolicy;
 import io.sqm.render.spi.RenderContext;
-
-import java.util.ArrayList;
-import java.util.List;
 
 /**
  * Shared MySQL hint rendering helpers.
  */
 final class MySqlHintRenderSupport {
     private MySqlHintRenderSupport() {
-    }
-
-    static void renderStatementHints(List<StatementHint> hints, String featureName, RenderContext ctx, SqlWriter w) {
-        if (hints.isEmpty()) {
-            return;
-        }
-
-        if (!ctx.dialect().capabilities().supports(SqlFeature.OPTIMIZER_HINT_COMMENT)) {
-            throw new UnsupportedDialectFeatureException(featureName, ctx.dialect().name());
-        }
-
-        var policy = optimizationPolicy(ctx);
-        var renderedHints = new ArrayList<String>();
-        for (var hint : hints) {
-            renderedHints.add(policy.normalize(renderHint(hint, ctx)));
-        }
-        w.space().append("/*+ ").append(String.join(" ", renderedHints)).append(" */");
     }
 
     static boolean isIndexHint(TableHint hint) {
@@ -88,31 +63,4 @@ final class MySqlHintRenderSupport {
         }
     }
 
-    static String renderHint(Hint hint, RenderContext ctx) {
-        var writer = new StringBuilder();
-        writer.append(hint.name().value());
-        if (!hint.args().isEmpty()) {
-            writer.append("(");
-            for (int i = 0; i < hint.args().size(); i++) {
-                if (i > 0) {
-                    writer.append(", ");
-                }
-                var arg = hint.args().get(i);
-                switch (arg) {
-                    case IdentifierHintArg identifierHintArg -> writer.append(identifierHintArg.value().value());
-                    case QualifiedNameHintArg qualifiedNameHintArg -> writer.append(String.join(".", qualifiedNameHintArg.value().values()));
-                    case ExpressionHintArg expressionHintArg -> writer.append(ctx.render(expressionHintArg.value()).sql());
-                }
-            }
-            writer.append(")");
-        }
-        return writer.toString();
-    }
-
-    private static MySqlOptimizerHintNormalizationPolicy optimizationPolicy(RenderContext ctx) {
-        if (ctx.dialect() instanceof MySqlDialect mySqlDialect) {
-            return mySqlDialect.optimizerHintNormalizationPolicy();
-        }
-        return MySqlOptimizerHintNormalizationPolicy.PASS_THROUGH;
-    }
 }

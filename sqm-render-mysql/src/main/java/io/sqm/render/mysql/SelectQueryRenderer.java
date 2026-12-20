@@ -25,7 +25,7 @@ public class SelectQueryRenderer extends io.sqm.render.ansi.SelectQueryRenderer 
      */
     @Override
     protected void renderAfterSelectKeyword(SelectQuery node, RenderContext ctx, SqlWriter w) {
-        MySqlHintRenderSupport.renderStatementHints(node.hints(), "SELECT optimizer hints", ctx, w);
+        ctx.renderHints(node.hints(), w, StatementHintListRenderer.DEFAULT);
 
         for (var modifier : node.modifiers()) {
             if (modifier == SelectModifier.CALC_FOUND_ROWS) {

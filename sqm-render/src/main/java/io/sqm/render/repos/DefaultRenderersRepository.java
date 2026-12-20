@@ -1,6 +1,7 @@
 package io.sqm.render.repos;
 
 import io.sqm.core.Node;
+import io.sqm.render.spi.ListRenderer;
 import io.sqm.render.spi.Renderer;
 import io.sqm.render.spi.RenderersRepository;
 
@@ -13,9 +14,10 @@ import java.util.concurrent.ConcurrentHashMap;
 public final class DefaultRenderersRepository implements RenderersRepository {
 
     private final Map<Class<?>, Renderer<?>> renderers = new ConcurrentHashMap<>();
+    private final Map<Class<?>, ListRenderer<?>> listRenderers = new ConcurrentHashMap<>();
 
     /**
-     * Creates an empty renderers repository.
+     * Creates an empty renderers' repository.
      */
     public DefaultRenderersRepository() {
     }
@@ -46,6 +48,24 @@ public final class DefaultRenderersRepository implements RenderersRepository {
     @Override
     public RenderersRepository register(Renderer<?> renderer) {
         renderers.put(renderer.targetType(), renderer);
+        return this;
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    @SuppressWarnings("unchecked")
+    public <T extends Node> ListRenderer<T> getListRenderer(Class<T> elementType) {
+        return (ListRenderer<T>) listRenderers.get(elementType);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public RenderersRepository registerListRenderer(ListRenderer<?> renderer) {
+        listRenderers.put(renderer.elementType(), renderer);
         return this;
     }
 }

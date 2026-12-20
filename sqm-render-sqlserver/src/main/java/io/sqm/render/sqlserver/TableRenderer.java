@@ -3,12 +3,11 @@ package io.sqm.render.sqlserver;
 import io.sqm.core.Table;
 import io.sqm.core.TableHint;
 import io.sqm.core.TableVersionSpec;
-import io.sqm.core.dialect.SqlFeature;
-import io.sqm.core.dialect.UnsupportedDialectFeatureException;
 import io.sqm.render.SqlWriter;
 import io.sqm.render.spi.RenderContext;
 
 import java.util.HashSet;
+import java.util.List;
 
 /**
  * Renders SQL Server table references with {@code WITH (...)} table hints.
@@ -40,22 +39,10 @@ public class TableRenderer extends io.sqm.render.ansi.TableRenderer {
 
     @Override
     protected void renderTableHints(Table node, RenderContext ctx, SqlWriter w) {
-        var hints = node.hints().stream().filter(TableRenderer::isSqlServerLockHint).toList();
-        if (hints.isEmpty()) {
-            if (!node.hints().isEmpty()) {
-                throw new UnsupportedDialectFeatureException("table hints", ctx.dialect().name());
-            }
-            return;
-        }
+        ctx.renderHints(node.hints(), w, hints -> renderNativeHints(hints, ctx, w));
+    }
 
-        if (hints.size() != node.hints().size()) {
-            throw new UnsupportedDialectFeatureException("table hints", ctx.dialect().name());
-        }
-
-        if (!ctx.dialect().capabilities().supports(SqlFeature.TABLE_LOCK_HINT)) {
-            throw new UnsupportedDialectFeatureException("SQL Server table hints", ctx.dialect().name());
-        }
-
+    private void renderNativeHints(List<TableHint> hints, RenderContext ctx, SqlWriter w) {
         validateHints(hints);
 
         w.space().append("WITH").space().append("(");
@@ -63,12 +50,12 @@ public class TableRenderer extends io.sqm.render.ansi.TableRenderer {
             if (i > 0) {
                 w.append(", ");
             }
-            w.append(hints.get(i).name().value());
+            ctx.render(hints.get(i), w, TableHintRenderer.DEFAULT);
         }
         w.append(")");
     }
 
-    private void validateHints(java.util.List<TableHint> hints) {
+    private void validateHints(List<TableHint> hints) {
         var seen = new HashSet<String>();
         for (var hint : hints) {
             if (!seen.add(hint.name().value())) {
@@ -81,10 +68,4 @@ public class TableRenderer extends io.sqm.render.ansi.TableRenderer {
         }
     }
 
-    private static boolean isSqlServerLockHint(TableHint hint) {
-        return switch (hint.name().value()) {
-            case "NOLOCK", "UPDLOCK", "HOLDLOCK" -> true;
-            default -> false;
-        };
-    }
 }

@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Added
+- Registered `HintRenderer` implementations can render statement and table hints, omit them, or replace them with ordinary SQL comments ([#525](https://github.com/icher-g/sqm/issues/525)).
+- MySQL registers a `ListRenderer<StatementHint>` for grouped optimizer hint comments.
+- All built-in rendering dialects accept renderer overrides through their constructors and repository factories.
+
 ### Changed
 - Future Maven Central releases generate only required MD5/SHA-1 checksums and exclude the standalone playground REST application to reduce publishing file count and size. The reusable playground API remains published.
 

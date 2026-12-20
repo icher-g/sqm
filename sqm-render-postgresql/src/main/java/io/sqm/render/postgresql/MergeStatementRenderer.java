@@ -23,10 +23,6 @@ public class MergeStatementRenderer extends io.sqm.render.ansi.MergeStatementRen
         if (!ctx.dialect().capabilities().supports(SqlFeature.MERGE_STATEMENT)) {
             throw new UnsupportedDialectFeatureException("MERGE", ctx.dialect().name());
         }
-        if (!node.hints().isEmpty()) {
-            throw new UnsupportedDialectFeatureException("MERGE statement hints", ctx.dialect().name());
-        }
-
         if (node.topSpec() != null) {
             throw new UnsupportedDialectFeatureException("MERGE TOP", ctx.dialect().name());
         }
@@ -35,7 +31,11 @@ public class MergeStatementRenderer extends io.sqm.render.ansi.MergeStatementRen
             throw new UnsupportedDialectFeatureException("MERGE WHEN NOT MATCHED BY SOURCE", ctx.dialect().name());
         }
 
-        w.append("MERGE INTO").space().append(node.target());
+        w.append("MERGE");
+        ctx.renderHints(node.hints(), w, hints -> {
+            throw new UnsupportedDialectFeatureException("MERGE statement hints", ctx.dialect().name());
+        });
+        w.space().append("INTO").space().append(node.target());
         w.newline().append("USING").space().append(node.source());
         w.newline().append("ON").space().append(node.on());
         for (var clause : node.clauses()) {

@@ -69,9 +69,9 @@ public class DeleteStatementRenderer implements Renderer<DeleteStatement> {
      * @param w    SQL writer
      */
     protected void renderAfterDeleteKeyword(DeleteStatement node, RenderContext ctx, SqlWriter w) {
-        if (!node.hints().isEmpty()) {
+        ctx.renderHints(node.hints(), w, hints -> {
             throw new UnsupportedDialectFeatureException("DELETE optimizer hints", ctx.dialect().name());
-        }
+        });
     }
 
     /**

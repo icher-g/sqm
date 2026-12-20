@@ -3,6 +3,9 @@ package io.sqm.core.transform;
 import io.sqm.core.*;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+import java.util.Map;
+
 import static io.sqm.dsl.Dsl.*;
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -11,6 +14,22 @@ import static org.junit.jupiter.api.Assertions.*;
  * Tests the transformation of literal expressions into parameterized forms.
  */
 class ParameterizeLiteralsTransformerTest {
+
+    @Test
+    void canLeaveHintLiteralsInline() {
+        var query = select(lit(9)).hint("MAX_EXECUTION_TIME", 1000).build();
+        var fullTree = new ParameterizeLiteralsTransformer(OrdinalParamExpr::of);
+        var withoutHints = ParameterizeLiteralsTransformer.excludingHintArguments(OrdinalParamExpr::of);
+
+        var fullyParameterized = fullTree.apply(query);
+        var hintPreserved = withoutHints.apply(query);
+
+        assertTrue(fullTree.values().contains(1000));
+        assertNotSame(query.hints().getFirst(), fullyParameterized.hints().getFirst());
+        assertSame(query.hints().getFirst(), hintPreserved.hints().getFirst());
+        assertEquals(List.of(9), withoutHints.values());
+        assertEquals(Map.of(param(1), 9), withoutHints.valuesByParam());
+    }
 
     @Test
     void parameterizeSingleLiteral() {
