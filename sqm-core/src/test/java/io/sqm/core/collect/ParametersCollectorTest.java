@@ -8,9 +8,28 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
+import static io.sqm.dsl.Dsl.param;
+import static io.sqm.dsl.Dsl.select;
 import static org.junit.jupiter.api.Assertions.*;
 
 public class ParametersCollectorTest {
+
+    @Test
+    void canExcludeParametersInHintArguments() {
+        var selected = param(1);
+        var hinted = param("hint");
+        var query = select(selected).hint("WITH_PARAMETER", hinted).build();
+        var fullTree = new ParametersCollector();
+        var withoutHints = ParametersCollector.excludingHintArguments();
+
+        fullTree.walk(query);
+        withoutHints.walk(query);
+
+        assertEquals(List.of(selected), fullTree.positional());
+        assertEquals(List.of(hinted), fullTree.named());
+        assertEquals(List.of(selected), withoutHints.positional());
+        assertTrue(withoutHints.named().isEmpty());
+    }
 
     @Test
     void collectsOrdinalParametersAsPositional() {

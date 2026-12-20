@@ -61,9 +61,9 @@ public class TableRenderer implements Renderer<Table> {
      * @param w    a writer.
      */
     protected void renderTableHints(Table node, RenderContext ctx, SqlWriter w) {
-        if (!node.hints().isEmpty()) {
+        ctx.renderHints(node.hints(), w, hints -> {
             throw new UnsupportedDialectFeatureException("table hints", ctx.dialect().name());
-        }
+        });
     }
 
     /**

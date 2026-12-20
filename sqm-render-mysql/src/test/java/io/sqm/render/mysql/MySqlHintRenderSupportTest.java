@@ -2,7 +2,6 @@ package io.sqm.render.mysql;
 
 import io.sqm.core.QualifiedName;
 import io.sqm.core.TableHint;
-import io.sqm.core.dialect.UnsupportedDialectFeatureException;
 import io.sqm.dsl.Dsl;
 import io.sqm.render.defaults.DefaultSqlWriter;
 import io.sqm.render.mysql.spi.MySqlDialect;
@@ -16,27 +15,6 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class MySqlHintRenderSupportTest {
-
-    @Test
-    void renderStatementHintsLeavesWriterUntouchedWhenEmpty() {
-        var ctx = RenderContext.of(new MySqlDialect());
-        var writer = new DefaultSqlWriter(ctx);
-
-        MySqlHintRenderSupport.renderStatementHints(java.util.List.of(), "statement hints", ctx, writer);
-
-        assertEquals("", writer.toText(java.util.List.of()).sql());
-    }
-
-    @Test
-    void renderStatementHintsRejectsDialectsWithoutCommentHintSupport() {
-        var ctx = RenderContext.of(new io.sqm.render.ansi.spi.AnsiDialect());
-        var writer = new DefaultSqlWriter(ctx);
-
-        assertThrows(
-            UnsupportedDialectFeatureException.class,
-            () -> MySqlHintRenderSupport.renderStatementHints(java.util.List.of(Dsl.statementHint("MAX_EXECUTION_TIME", 1000)), "statement hints", ctx, writer)
-        );
-    }
 
     @Test
     void rendersMixedHintArgKinds() {
@@ -76,10 +54,7 @@ class MySqlHintRenderSupportTest {
     void renderHintProducesCanonicalMysqlHintText() {
         var ctx = RenderContext.of(new MySqlDialect());
 
-        var sql = MySqlHintRenderSupport.renderHint(
-            Dsl.statementHint("QUALIFIED_HINT", QualifiedName.of("app", "users"), Dsl.lit("x")),
-            ctx
-        );
+        var sql = ctx.render(Dsl.statementHint("QUALIFIED_HINT", QualifiedName.of("app", "users"), Dsl.lit("x"))).sql();
 
         assertEquals("QUALIFIED_HINT(app.users, 'x')", sql);
     }

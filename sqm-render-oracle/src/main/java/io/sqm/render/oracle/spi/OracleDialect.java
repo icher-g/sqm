@@ -12,6 +12,7 @@ import io.sqm.render.spi.IdentifierQuoter;
 import io.sqm.render.spi.NullSorting;
 import io.sqm.render.spi.Operators;
 import io.sqm.render.spi.PaginationStyle;
+import io.sqm.render.spi.Renderer;
 import io.sqm.render.spi.RenderersRepository;
 import io.sqm.render.spi.SqlDialect;
 import io.sqm.render.spi.ValueFormatter;
@@ -28,7 +29,7 @@ public class OracleDialect implements SqlDialect {
     private final Booleans booleans = new OracleBooleans();
     private final NullSorting nullSorting = new AnsiNullSorting();
     private final PaginationStyle paginationStyle = new OraclePaginationStyle();
-    private final RenderersRepository repository = Renderers.oracle();
+    private final RenderersRepository repository;
     private final DialectCapabilities capabilities;
 
     /**
@@ -39,13 +40,37 @@ public class OracleDialect implements SqlDialect {
     }
 
     /**
+     * Creates an Oracle 19c dialect with per-instance renderer overrides.
+     *
+     * @param renderers overrides applied after defaults, in registration order
+     */
+    public OracleDialect(Renderer<?>... renderers) {
+        this(SqlDialectVersion.of(19, 0), renderers);
+    }
+
+    /**
      * Creates an Oracle dialect for a specific version.
      *
      * @param version Oracle version used to evaluate feature availability.
      */
     public OracleDialect(SqlDialectVersion version) {
+        this(version, Renderers.oracle());
+    }
+
+    /**
+     * Creates a versioned Oracle dialect with per-instance renderer overrides.
+     *
+     * @param version Oracle version used to evaluate feature availability
+     * @param renderers overrides applied after defaults, in registration order
+     */
+    public OracleDialect(SqlDialectVersion version, Renderer<?>... renderers) {
+        this(version, Renderers.oracle(renderers));
+    }
+
+    private OracleDialect(SqlDialectVersion version, RenderersRepository repository) {
         Objects.requireNonNull(version, "version");
         this.capabilities = OracleCapabilities.of(version);
+        this.repository = repository;
     }
 
     /**

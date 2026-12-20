@@ -1,9 +1,7 @@
 package io.sqm.render.mysql;
 
 import io.sqm.core.Table;
-import io.sqm.core.TableHint;
 import io.sqm.core.TablePartitionSpec;
-import io.sqm.core.dialect.SqlFeature;
 import io.sqm.core.dialect.UnsupportedDialectFeatureException;
 import io.sqm.render.SqlWriter;
 import io.sqm.render.spi.RenderContext;
@@ -35,36 +33,10 @@ public class TableRenderer extends io.sqm.render.ansi.TableRenderer {
 
     @Override
     protected void renderTableHints(Table node, RenderContext ctx, SqlWriter w) {
-        var indexHints = node.hints().stream().filter(MySqlHintRenderSupport::isIndexHint).toList();
-        if (indexHints.isEmpty()) {
-            if (!node.hints().isEmpty()) {
-                throw new UnsupportedDialectFeatureException("table hints", ctx.dialect().name());
+        ctx.renderHints(node.hints(), w, hints -> {
+            for (var hint : hints) {
+                ctx.render(hint, w.space(), TableHintRenderer.DEFAULT);
             }
-            return;
-        }
-
-        if (indexHints.size() != node.hints().size()) {
-            throw new UnsupportedDialectFeatureException("table hints", ctx.dialect().name());
-        }
-
-        if (!ctx.dialect().capabilities().supports(SqlFeature.TABLE_INDEX_HINT)) {
-            throw new UnsupportedDialectFeatureException("table index hints", ctx.dialect().name());
-        }
-
-        for (var hint : indexHints) {
-            renderIndexHint(hint, ctx, w);
-        }
-    }
-
-    private void renderIndexHint(TableHint hint, RenderContext ctx, SqlWriter w) {
-        w.space().append(MySqlHintRenderSupport.indexHintKeyword(hint)).space().append("INDEX");
-        var scope = MySqlHintRenderSupport.indexHintScope(hint);
-        if (scope != null) {
-                w.space().append("FOR").space();
-            w.append(scope);
-        }
-        w.space().append("(");
-        MySqlHintRenderSupport.renderHintArgs(hint, ctx, w);
-        w.append(")");
+        });
     }
 }

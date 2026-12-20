@@ -1,6 +1,7 @@
 package io.sqm.core.collect;
 
 import io.sqm.core.AnonymousParamExpr;
+import io.sqm.core.ExpressionHintArg;
 import io.sqm.core.NamedParamExpr;
 import io.sqm.core.OrdinalParamExpr;
 import io.sqm.core.ParamExpr;
@@ -11,7 +12,7 @@ import java.util.List;
 
 /**
  * A {@link RecursiveNodeVisitor} implementation that collects all parameter
- * expressions found in a query AST.
+ * expressions found in a query AST by default.
  * <p>
  * SQM distinguishes three kinds of parameters:
  * <ul>
@@ -37,10 +38,26 @@ import java.util.List;
  */
 public class ParametersCollector extends RecursiveNodeVisitor<Void> {
 
+    private final boolean includeHintArguments;
+
     /**
-     * Creates a parameters collector.
+     * Creates a parameters collector that visits the entire tree, including hint arguments.
      */
     public ParametersCollector() {
+        this(true);
+    }
+
+    private ParametersCollector(boolean includeHintArguments) {
+        this.includeHintArguments = includeHintArguments;
+    }
+
+    /**
+     * Creates a collector that skips expression arguments of hints.
+     *
+     * @return a collector for parameters outside hint arguments
+     */
+    public static ParametersCollector excludingHintArguments() {
+        return new ParametersCollector(false);
     }
 
     /**
@@ -61,6 +78,12 @@ public class ParametersCollector extends RecursiveNodeVisitor<Void> {
     @Override
     protected Void defaultResult() {
         return null;
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    public Void visitExpressionHintArg(ExpressionHintArg arg) {
+        return includeHintArguments ? super.visitExpressionHintArg(arg) : defaultResult();
     }
 
     /**

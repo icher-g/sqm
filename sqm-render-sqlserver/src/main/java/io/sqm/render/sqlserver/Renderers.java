@@ -1,13 +1,16 @@
 package io.sqm.render.sqlserver;
 
+import io.sqm.render.spi.Renderer;
 import io.sqm.render.spi.RenderersRepository;
+
+import static io.sqm.render.ansi.Renderers.ansiCopy;
 
 /**
  * Factory for SQL Server renderers repository.
  */
 public final class Renderers {
 
-    private static final RenderersRepository REPOSITORY = registerDefaults(io.sqm.render.ansi.Renderers.ansiCopy());
+    private static final RenderersRepository REPOSITORY = registerDefaults(ansiCopy());
 
     private Renderers() {
     }
@@ -19,6 +22,20 @@ public final class Renderers {
      */
     public static RenderersRepository sqlServer() {
         return REPOSITORY;
+    }
+
+    /**
+     * Creates an isolated SQL Server renderer repository and applies the supplied overrides.
+     *
+     * @param renderers overrides applied after defaults, in registration order
+     * @return the customized repository
+     */
+    public static RenderersRepository sqlServer(Renderer<?>... renderers) {
+        var configured = registerDefaults(ansiCopy());
+        for (var renderer : renderers) {
+            configured.register(renderer);
+        }
+        return configured;
     }
 
     private static RenderersRepository registerDefaults(RenderersRepository repository) {
@@ -33,6 +50,7 @@ public final class Renderers {
             .register(new MergeDoNothingActionRenderer())
             .register(new MergeInsertActionRenderer())
             .register(new TableRenderer())
+            .register(TableHintRenderer.DEFAULT)
             .register(new SampledTableRenderer())
             .register(new VariableTableRenderer())
             .register(new OutputColumnExprRenderer())

@@ -57,10 +57,6 @@ public class SelectQueryRenderer implements Renderer<SelectQuery> {
      * @param ctx  render context.
      */
     protected void validateQuery(SelectQuery node, RenderContext ctx) {
-        if (!node.hints().isEmpty() && !ctx.dialect().capabilities().supports(SqlFeature.OPTIMIZER_HINT_COMMENT)) {
-            throw new UnsupportedDialectFeatureException("optimizer hint comments", ctx.dialect().name());
-        }
-
         if (node.modifiers().contains(SelectModifier.CALC_FOUND_ROWS) && !ctx.dialect().capabilities().supports(SqlFeature.CALC_FOUND_ROWS_MODIFIER)) {
             throw new UnsupportedDialectFeatureException("SQL_CALC_FOUND_ROWS", ctx.dialect().name());
         }
@@ -96,7 +92,11 @@ public class SelectQueryRenderer implements Renderer<SelectQuery> {
      * @param w    sql writer.
      */
     protected void renderAfterSelectKeyword(SelectQuery node, RenderContext ctx, SqlWriter w) {
-        // no-op by default
+        ctx.renderHints(node.hints(), w, hints -> {
+            if (!ctx.dialect().capabilities().supports(SqlFeature.OPTIMIZER_HINT_COMMENT)) {
+                throw new UnsupportedDialectFeatureException("optimizer hint comments", ctx.dialect().name());
+            }
+        });
     }
 
     /**

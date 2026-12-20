@@ -6,8 +6,8 @@ import java.util.*;
 import java.util.function.Function;
 
 /**
- * A {@link RecursiveNodeTransformer} that replaces every {@link LiteralExpr}
- * in the tree with a newly created {@link ParamExpr}.
+ * A {@link RecursiveNodeTransformer} that replaces each visited {@link LiteralExpr}
+ * with a newly created {@link ParamExpr}.
  * <p>
  * This transformer is the first step of the parameterization pipeline used in
  * {@code ParameterizationMode.Bind}. It systematically scans the SQL AST and:
@@ -17,7 +17,7 @@ import java.util.function.Function;
  *       {@code paramCreator} function.</li>
  *   <li>Stores a mapping of {@code ParamExpr -> literal value} in the order in
  *       which literals appear in the tree.</li>
- *   <li>Returns a transformed tree where all {@link LiteralExpr} nodes have
+ *   <li>Returns a transformed tree where all visited {@link LiteralExpr} nodes have
  *       been replaced with the corresponding {@link ParamExpr} instances.</li>
  * </ol>
  *
@@ -85,17 +85,39 @@ import java.util.function.Function;
 public final class ParameterizeLiteralsTransformer extends RecursiveNodeTransformer {
 
     private final Function<Integer, ParamExpr> paramCreator;
+    private final boolean includeHintArguments;
     private final Map<ParamExpr, Object> params = new LinkedHashMap<>();
     private final List<Object> values = new ArrayList<>();
     private int counter = 1;
 
     /**
-     * Creates an instance of {@link ParameterizeLiteralsTransformer}.
+     * Creates a transformer that visits the entire tree, including hint arguments.
      *
      * @param paramCreator a param creation function.
      */
     public ParameterizeLiteralsTransformer(Function<Integer, ParamExpr> paramCreator) {
+        this(paramCreator, true);
+    }
+
+    private ParameterizeLiteralsTransformer(Function<Integer, ParamExpr> paramCreator, boolean includeHintArguments) {
         this.paramCreator = paramCreator;
+        this.includeHintArguments = includeHintArguments;
+    }
+
+    /**
+     * Creates a transformer that leaves expression arguments of hints unchanged.
+     *
+     * @param paramCreator factory for generated parameters
+     * @return a transformer for literals outside hint arguments
+     */
+    public static ParameterizeLiteralsTransformer excludingHintArguments(Function<Integer, ParamExpr> paramCreator) {
+        return new ParameterizeLiteralsTransformer(paramCreator, false);
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    public Node visitExpressionHintArg(ExpressionHintArg arg) {
+        return includeHintArguments ? super.visitExpressionHintArg(arg) : arg;
     }
 
     /**

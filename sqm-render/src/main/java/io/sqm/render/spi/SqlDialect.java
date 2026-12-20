@@ -1,9 +1,10 @@
 package io.sqm.render.spi;
 
 import io.sqm.core.Node;
+import io.sqm.core.OrdinalParamExpr;
 import io.sqm.core.collect.ParametersCollector;
 import io.sqm.core.dialect.DialectCapabilities;
-import io.sqm.core.transform.LiteralTransforms;
+import io.sqm.core.transform.ParameterizeLiteralsTransformer;
 
 import java.util.List;
 
@@ -16,8 +17,9 @@ public interface SqlDialect {
      * <p>
      * Implementations may normalize params, rewrite constructs that
      * are not supported by the dialect, or apply other dialect-specific
-     * transformations. The default implementation returns the node
-     * unchanged.
+     * transformations. The default implementation parameterizes literals
+     * outside hint arguments in bind mode and returns the original node
+     * in other modes.
      *
      * @param root    the root node to be rendered
      * @param options render options (including parameterization mode)
@@ -25,13 +27,12 @@ public interface SqlDialect {
      */
     default PreparedNode beforeRender(Node root, RenderOptions options) {
         if (options.parameterizationMode() == ParameterizationMode.Bind) {
-            var collector = new ParametersCollector();
+            var collector = ParametersCollector.excludingHintArguments();
             root.accept(collector);
 
             if (collector.positional().isEmpty() && collector.named().isEmpty()) {
-                // convert all literals to params.
-                var parameterized = LiteralTransforms.parameterize(root);
-                return PreparedNode.of(parameterized.node(), parameterized.values());
+                var transformer = ParameterizeLiteralsTransformer.excludingHintArguments(OrdinalParamExpr::of);
+                return PreparedNode.of(transformer.transform(root), transformer.values());
             }
             throw new IllegalStateException("BIND parameterization mode is not supported for query that already has parameters.");
         }

@@ -22,7 +22,7 @@ public class MySqlDialect implements SqlDialect {
     private final Booleans booleans = new AnsiBooleans();
     private final NullSorting nullSorting = new AnsiNullSorting();
     private final PaginationStyle paginationStyle = new MySqlPaginationStyle();
-    private final RenderersRepository repository = Renderers.mysql();
+    private final RenderersRepository repository;
     private final DialectCapabilities capabilities;
     private final MySqlOptimizerHintNormalizationPolicy optimizerHintNormalizationPolicy;
 
@@ -34,12 +34,31 @@ public class MySqlDialect implements SqlDialect {
     }
 
     /**
+     * Creates a baseline MySQL dialect with per-instance renderer overrides.
+     *
+     * @param renderers overrides applied after defaults, in registration order
+     */
+    public MySqlDialect(Renderer<?>... renderers) {
+        this(SqlDialectVersion.of(8, 0, 14), renderers);
+    }
+
+    /**
      * Creates a MySQL dialect for a specific version with backtick identifier quoting.
      *
      * @param version MySQL version used to evaluate feature availability.
      */
     public MySqlDialect(SqlDialectVersion version) {
         this(version, false, MySqlOptimizerHintNormalizationPolicy.PASS_THROUGH);
+    }
+
+    /**
+     * Creates a versioned MySQL dialect with backtick quoting and per-instance renderer overrides.
+     *
+     * @param version MySQL version used to evaluate feature availability
+     * @param renderers overrides applied after defaults, in registration order
+     */
+    public MySqlDialect(SqlDialectVersion version, Renderer<?>... renderers) {
+        this(version, false, MySqlOptimizerHintNormalizationPolicy.PASS_THROUGH, renderers);
     }
 
     /**
@@ -79,9 +98,36 @@ public class MySqlDialect implements SqlDialect {
         boolean ansiQuotesMode,
         MySqlOptimizerHintNormalizationPolicy optimizerHintNormalizationPolicy
     ) {
+        this(version, ansiQuotesMode, optimizerHintNormalizationPolicy, Renderers.mysql());
+    }
+
+    /**
+     * Creates a MySQL dialect with explicit capabilities, quoting, hint normalization, and renderer overrides.
+     *
+     * @param version MySQL version used to evaluate feature availability
+     * @param ansiQuotesMode whether to use double-quote identifier quoting
+     * @param optimizerHintNormalizationPolicy optimizer-hint normalization policy
+     * @param renderers overrides applied after defaults, in registration order
+     */
+    public MySqlDialect(
+        SqlDialectVersion version,
+        boolean ansiQuotesMode,
+        MySqlOptimizerHintNormalizationPolicy optimizerHintNormalizationPolicy,
+        Renderer<?>... renderers
+    ) {
+        this(version, ansiQuotesMode, optimizerHintNormalizationPolicy, Renderers.mysql(renderers));
+    }
+
+    private MySqlDialect(
+        SqlDialectVersion version,
+        boolean ansiQuotesMode,
+        MySqlOptimizerHintNormalizationPolicy optimizerHintNormalizationPolicy,
+        RenderersRepository repository
+    ) {
         this.capabilities = MySqlCapabilities.of(version);
         this.quoter = new MySqlIdentifierQuoter(ansiQuotesMode);
         this.optimizerHintNormalizationPolicy = Objects.requireNonNull(optimizerHintNormalizationPolicy, "optimizerHintNormalizationPolicy");
+        this.repository = repository;
     }
 
     /**

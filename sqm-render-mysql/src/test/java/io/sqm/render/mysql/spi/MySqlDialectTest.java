@@ -1,16 +1,21 @@
 package io.sqm.render.mysql.spi;
 
+import io.sqm.core.ColumnExpr;
 import io.sqm.core.QuoteStyle;
 import io.sqm.core.dialect.SqlDialectVersion;
 import io.sqm.core.dialect.SqlFeature;
+import io.sqm.render.ansi.ColumnRefRenderer;
 import io.sqm.render.ansi.spi.AnsiBooleans;
 import io.sqm.render.ansi.spi.AnsiNullSorting;
 import io.sqm.render.defaults.DefaultValueFormatter;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class MySqlDialectTest {
@@ -47,6 +52,16 @@ class MySqlDialectTest {
             MySqlOptimizerHintNormalizationPolicy.NORMALIZE_WHITESPACE,
             normalized.optimizerHintNormalizationPolicy()
         );
+    }
+
+    @Test
+    void acceptsRendererOverridesForAnExplicitVersion() {
+        var renderer = new ColumnRefRenderer();
+        var configured = new MySqlDialect(SqlDialectVersion.of(8, 0, 13), renderer);
+
+        assertSame(renderer, configured.renderers().require(ColumnExpr.class));
+        assertFalse(configured.capabilities().supports(SqlFeature.LATERAL));
+        assertNotSame(renderer, dialect.renderers().require(ColumnExpr.class));
     }
 }
 

@@ -80,9 +80,9 @@ public class InsertStatementRenderer implements Renderer<InsertStatement> {
      * @param w    SQL writer
      */
     protected void renderInsertHints(InsertStatement node, RenderContext ctx, SqlWriter w) {
-        if (!node.hints().isEmpty()) {
+        ctx.renderHints(node.hints(), w, hints -> {
             throw new UnsupportedDialectFeatureException("INSERT statement hints", ctx.dialect().name());
-        }
+        });
     }
 
     /**

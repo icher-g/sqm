@@ -1,15 +1,20 @@
 package io.sqm.render.oracle.spi;
 
+import io.sqm.core.ColumnExpr;
 import io.sqm.core.dialect.SqlDialectVersion;
 import io.sqm.core.dialect.SqlFeature;
+import io.sqm.render.ansi.ColumnRefRenderer;
 import io.sqm.render.defaults.DefaultOperators;
 import io.sqm.render.defaults.DefaultValueFormatter;
+import io.sqm.render.oracle.Renderers;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class OracleDialectTest {
@@ -34,5 +39,19 @@ class OracleDialectTest {
 
         assertFalse(oracle11.capabilities().supports(SqlFeature.LATERAL));
         assertTrue(oracle19.capabilities().supports(SqlFeature.LATERAL));
+    }
+
+    @Test
+    void allowsIsolatedRendererOverridesForOracleDialects() {
+        var first = new ColumnRefRenderer();
+        var last = new ColumnRefRenderer();
+        var repo = Renderers.oracle(first, last);
+
+        assertSame(last, repo.require(ColumnExpr.class));
+        assertSame(last, new OracleDialect(last).renderers().require(ColumnExpr.class));
+        var versioned = new OracleDialect(SqlDialectVersion.of(11, 2), last);
+        assertSame(last, versioned.renderers().require(ColumnExpr.class));
+        assertFalse(versioned.capabilities().supports(SqlFeature.LATERAL));
+        assertNotSame(last, dialect.renderers().require(ColumnExpr.class));
     }
 }

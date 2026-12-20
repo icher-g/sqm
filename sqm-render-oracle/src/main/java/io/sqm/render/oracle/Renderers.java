@@ -1,5 +1,6 @@
 package io.sqm.render.oracle;
 
+import io.sqm.render.spi.Renderer;
 import io.sqm.render.spi.RenderersRepository;
 
 import static io.sqm.render.ansi.Renderers.ansiCopy;
@@ -32,6 +33,20 @@ public final class Renderers {
      */
     public static RenderersRepository oracleCopy() {
         return registerOracleOverrides(ansiCopy());
+    }
+
+    /**
+     * Creates an isolated Oracle renderer repository and applies the supplied overrides.
+     *
+     * @param renderers overrides applied after defaults, in registration order
+     * @return the customized repository
+     */
+    public static RenderersRepository oracle(Renderer<?>... renderers) {
+        var configured = oracleCopy();
+        for (var renderer : renderers) {
+            configured.register(renderer);
+        }
+        return configured;
     }
 
     private static RenderersRepository registerOracleOverrides(RenderersRepository repository) {
