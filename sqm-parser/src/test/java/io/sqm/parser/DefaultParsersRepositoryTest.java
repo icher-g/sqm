@@ -2,13 +2,44 @@ package io.sqm.parser;
 
 import io.sqm.core.ColumnExpr;
 import io.sqm.core.Expression;
+import io.sqm.core.Node;
 import io.sqm.parser.core.Cursor;
 import io.sqm.parser.spi.*;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 class DefaultParsersRepositoryTest {
+
+    @Test
+    void repositoriesForIndividualParsersCanOmitListSupport() {
+        ParsersRepository repository = new ParsersRepository() {
+            @Override
+            public <T extends Node> Parser<T> get(Class<T> type) {
+                return null;
+            }
+
+            @Override
+            public <T extends Node> ParsersRepository register(Class<T> type, Parser<?> handler) {
+                return this;
+            }
+        };
+
+        assertNull(repository.getListParser(Expression.class));
+        assertThrows(UnsupportedOperationException.class, () -> repository.registerListParser(new ListParser<Expression>() {
+            @Override
+            public Class<Expression> elementType() {
+                return Expression.class;
+            }
+
+            @Override
+            public ParseResult<List<Expression>> parse(Cursor cursor, ParseContext context) {
+                throw new AssertionError("List parser must not be invoked");
+            }
+        }));
+    }
 
     @Test
     void shouldRegisterAndRetrieveParser() {

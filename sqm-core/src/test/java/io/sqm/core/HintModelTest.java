@@ -11,8 +11,24 @@ import static io.sqm.dsl.Dsl.hintGroup;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class HintModelTest {
+
+    @Test
+    void groupRequiresArgumentsAndMatcherRespectsTheFirstMatch() {
+        assertThrows(IllegalArgumentException.class, () -> hintGroup());
+
+        var group = hintGroup("a", "b");
+        assertEquals("first", group.<String>matchHintArg()
+            .grouped(arg -> "first")
+            .grouped(arg -> "second")
+            .otherwise(arg -> "other"));
+        var word = HintArg.identifier("a");
+        assertEquals("other", word.<String>matchHintArg()
+            .grouped(arg -> "grouped")
+            .otherwise(arg -> "other"));
+    }
 
     @Test
     void groupsCanBeMatchedVisitedAndRewritten() {

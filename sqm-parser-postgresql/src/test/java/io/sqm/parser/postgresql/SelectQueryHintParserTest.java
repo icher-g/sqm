@@ -1,5 +1,7 @@
 package io.sqm.parser.postgresql;
 
+import io.sqm.core.GroupedHintArg;
+import io.sqm.core.HintArg;
 import io.sqm.core.IdentifierHintArg;
 import io.sqm.core.QuoteStyle;
 import io.sqm.core.Statement;
@@ -18,6 +20,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.List;
+import java.util.Objects;
 
 import static io.sqm.dsl.Dsl.hintGroup;
 import static io.sqm.dsl.Dsl.id;
@@ -121,6 +124,22 @@ class SelectQueryHintParserTest {
     }
 
     @Test
+    void standaloneNumericArgumentRemainsAHintWord() {
+        var result = parser.parse(IdentifierHintArg.class, "42");
+
+        assertTrue(result.ok(), result.errorMessage());
+        assertEquals(HintArg.identifier("42"), result.value());
+    }
+
+    @Test
+    void individualHintParsersRejectVersionsWithoutOptimizerComments() {
+        var old = ParseContext.of(new PostgresSpecs(SqlDialectVersion.of(8, 4)));
+
+        assertTrue(old.parse(StatementHint.class, "SeqScan(orders)").isError());
+        assertTrue(old.parse(GroupedHintArg.class, "(a b)").isError());
+    }
+
+    @Test
     void ordinaryCommentsDoNotCreateHints() {
         var result = parser.parse(Statement.class,
             "/* SeqScan(orders) */ SELECT /* IndexScan(orders idx) */ id FROM orders");
@@ -134,6 +153,7 @@ class SelectQueryHintParserTest {
         "SELECT /*+ */ id FROM orders",
         "SELECT /*+ SeqScan(orders */ id FROM orders",
         "SELECT /*+ SeqScan(\"orders) */ id FROM orders",
+        "/*+ Leading((a \"\")) */ SELECT id FROM orders",
         "SELECT /*+ \"SeqScan\"(orders) */ id FROM orders",
         "SELECT /*+ FutureHint(()) */ id FROM orders",
         "/*+ SeqScan(orders) */ SELECT /*+ SeqScan(orders) */ id FROM orders",
@@ -143,7 +163,7 @@ class SelectQueryHintParserTest {
         var result = parser.parse(Statement.class, sql);
 
         assertTrue(result.isError());
-        assertTrue(result.errorMessage().contains("hint"), result.errorMessage());
+        assertTrue(Objects.requireNonNull(result.errorMessage()).contains("hint"), result.errorMessage());
     }
 
     @Test
