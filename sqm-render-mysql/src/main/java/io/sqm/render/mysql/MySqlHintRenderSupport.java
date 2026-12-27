@@ -1,18 +1,28 @@
 package io.sqm.render.mysql;
 
-import io.sqm.core.ExpressionHintArg;
-import io.sqm.core.Hint;
-import io.sqm.core.IdentifierHintArg;
-import io.sqm.core.QualifiedNameHintArg;
+import io.sqm.core.StatementHint;
 import io.sqm.core.TableHint;
+import io.sqm.core.dialect.SqlFeature;
+import io.sqm.core.dialect.UnsupportedDialectFeatureException;
 import io.sqm.render.SqlWriter;
 import io.sqm.render.spi.RenderContext;
+
+import java.util.List;
 
 /**
  * Shared MySQL hint rendering helpers.
  */
 final class MySqlHintRenderSupport {
     private MySqlHintRenderSupport() {
+    }
+
+    static void renderStatementHints(List<StatementHint> hints, RenderContext ctx, SqlWriter writer) {
+        ctx.renderHints(hints, writer, retained -> {
+            if (!ctx.dialect().capabilities().supports(SqlFeature.OPTIMIZER_HINT_COMMENT)) {
+                throw new UnsupportedDialectFeatureException("optimizer hint comments", ctx.dialect().name());
+            }
+            ctx.renderList(StatementHint.class, retained, writer);
+        });
     }
 
     static boolean isIndexHint(TableHint hint) {
@@ -47,20 +57,6 @@ final class MySqlHintRenderSupport {
             case "USE_INDEX_FOR_GROUP_BY", "IGNORE_INDEX_FOR_GROUP_BY", "FORCE_INDEX_FOR_GROUP_BY" -> "GROUP BY";
             default -> null;
         };
-    }
-
-    static void renderHintArgs(Hint hint, RenderContext ctx, SqlWriter w) {
-        for (int i = 0; i < hint.args().size(); i++) {
-            if (i > 0) {
-                w.append(", ");
-            }
-            var arg = hint.args().get(i);
-            switch (arg) {
-                case IdentifierHintArg identifierHintArg -> w.append(ctx.dialect().quoter().quoteIfNeeded(identifierHintArg.value().value()));
-                case QualifiedNameHintArg qualifiedNameHintArg -> w.append(String.join(".", qualifiedNameHintArg.value().values()));
-                case ExpressionHintArg expressionHintArg -> w.append(expressionHintArg.value());
-            }
-        }
     }
 
 }

@@ -4,7 +4,6 @@ import io.sqm.core.StatementHint;
 import io.sqm.core.dialect.SqlFeature;
 import io.sqm.core.dialect.UnsupportedDialectFeatureException;
 import io.sqm.render.SqlWriter;
-import io.sqm.render.ansi.StatementHintRenderer;
 import io.sqm.render.spi.RenderContext;
 
 import java.util.List;
@@ -13,8 +12,6 @@ import java.util.List;
  * Renders Oracle optimizer-hint comments.
  */
 final class OracleHintRenderSupport {
-    private static final StatementHintRenderer DEFAULT_HINT_RENDERER = new StatementHintRenderer();
-
     private OracleHintRenderSupport() {
     }
 
@@ -29,7 +26,7 @@ final class OracleHintRenderSupport {
                 if (index > 0) {
                     w.space();
                 }
-                ctx.render(nativeHints.get(index), w, DEFAULT_HINT_RENDERER);
+                ctx.render(nativeHints.get(index), w);
             }
             w.append(" */");
         });

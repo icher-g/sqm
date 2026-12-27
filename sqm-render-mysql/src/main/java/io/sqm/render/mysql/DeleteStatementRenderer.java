@@ -31,7 +31,7 @@ public class DeleteStatementRenderer extends io.sqm.render.ansi.DeleteStatementR
      */
     @Override
     protected void renderAfterDeleteKeyword(DeleteStatement node, RenderContext ctx, SqlWriter w) {
-        ctx.renderHints(node.hints(), w, StatementHintListRenderer.DEFAULT);
+        MySqlHintRenderSupport.renderStatementHints(node.hints(), ctx, w);
     }
 
     /**

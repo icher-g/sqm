@@ -52,8 +52,9 @@ public final class Renderers {
             .register(new ConcatExprRenderer())
             .register(new RegexPredicateRenderer())
             .register(new TableRenderer())
-            .register(TableHintRenderer.DEFAULT)
+            .register(new TableHintRenderer())
+            .register(new IdentifierHintArgRenderer())
             .register(new SelectQueryRenderer())
-            .registerListRenderer(StatementHintListRenderer.DEFAULT);
+            .registerListRenderer(new StatementHintListRenderer());
     }
 }

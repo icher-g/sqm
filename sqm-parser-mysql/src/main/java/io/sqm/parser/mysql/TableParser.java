@@ -1,6 +1,8 @@
 package io.sqm.parser.mysql;
 
+import io.sqm.core.HintArg;
 import io.sqm.core.Identifier;
+import io.sqm.core.IdentifierHintArg;
 import io.sqm.core.Table;
 import io.sqm.core.TableHint;
 import io.sqm.core.TablePartitionSpec;
@@ -12,6 +14,7 @@ import io.sqm.parser.spi.ParseContext;
 import io.sqm.parser.spi.ParseResult;
 
 import java.util.ArrayList;
+import java.util.List;
 
 import static io.sqm.parser.spi.ParseResult.error;
 import static io.sqm.parser.spi.ParseResult.ok;
@@ -68,7 +71,7 @@ public class TableParser extends io.sqm.parser.ansi.TableParser {
                 if (!ctx.capabilities().supports(SqlFeature.TABLE_INDEX_HINT)) {
                     return error("Table index hints are not supported by this dialect", cur.fullPos());
                 }
-                var hint = parseIndexHint(cur);
+                var hint = parseIndexHint(cur, ctx);
                 if (hint.isError()) {
                     return error(hint);
                 }
@@ -89,7 +92,7 @@ public class TableParser extends io.sqm.parser.ansi.TableParser {
         return cur.match(TokenType.AS) || cur.match(TokenType.IDENT);
     }
 
-    private ParseResult<TableHint> parseIndexHint(Cursor cur) {
+    private ParseResult<TableHint> parseIndexHint(Cursor cur, ParseContext ctx) {
         var typeToken = readIndexHintType(cur);
         if (typeToken == null) {
             return error("Expected USE, IGNORE or FORCE", cur.fullPos());
@@ -118,12 +121,14 @@ public class TableParser extends io.sqm.parser.ansi.TableParser {
         }
 
         cur.expect("Expected ( after INDEX hint", TokenType.LPAREN);
-        var indexes = parseIdentifierItems(cur, "Expected index identifier");
+        ParseResult<List<HintArg>> indexes = parseItems(IdentifierHintArg.class, cur, ctx);
+        if (indexes.isError()) {
+            return error(indexes);
+        }
         cur.expect("Expected ) after INDEX hint", TokenType.RPAREN);
 
         return ok(TableHint.of(
-            MySqlHintParserSupport.indexHintName(typeToken.type().name(), scope),
-            indexes.toArray()
+            Identifier.of(MySqlHintParserSupport.indexHintName(typeToken.type().name(), scope)), indexes.value()
         ));
     }
 

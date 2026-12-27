@@ -100,7 +100,7 @@ public final class PostgresValidationDialect implements SchemaValidationDialect 
             new PostgresDistinctOnValidationRule(),
             new PostgresCteFeatureValidationRule(capabilities, version),
             new PostgresMergeFeatureValidationRule(capabilities, version),
-            new PostgresStatementHintValidationRule(),
+            new PostgresStatementHintValidationRule(capabilities),
             new PostgresTableHintValidationRule(),
             new PostgresFunctionOrderByValidationRule(functionCatalog()),
             new LockingClauseFeatureValidationRule(name(), version, capabilities),

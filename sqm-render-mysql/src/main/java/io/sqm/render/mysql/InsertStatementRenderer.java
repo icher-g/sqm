@@ -47,7 +47,7 @@ public class InsertStatementRenderer extends io.sqm.render.ansi.InsertStatementR
 
     @Override
     protected void renderInsertHints(InsertStatement node, RenderContext ctx, SqlWriter w) {
-        ctx.renderHints(node.hints(), w, StatementHintListRenderer.DEFAULT);
+        MySqlHintRenderSupport.renderStatementHints(node.hints(), ctx, w);
     }
 
     /**

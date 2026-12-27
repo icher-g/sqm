@@ -552,6 +552,17 @@ class SqmJavaEmitterTest {
     }
 
     @Test
+    void emitStatement_preservesNestedHintGroupsAndQuotedArguments() {
+        var query = select(star()).from(tbl("users"))
+            .hint("Leading", hintGroup(hintGroup("a", "b"), id("Order Items", QuoteStyle.DOUBLE_QUOTE)))
+            .build();
+
+        var source = emitter.emit(query);
+
+        assertTrue(source.contains(".hint(\"Leading\", hintGroup(hintGroup(\"a\", \"b\"), id(\"Order Items\", QuoteStyle.DOUBLE_QUOTE)))"));
+    }
+
+    @Test
     void emit_emitsGenericTableHintsAndTypedHintArgs() {
         Query query = select(star())
             .from(tbl("users")

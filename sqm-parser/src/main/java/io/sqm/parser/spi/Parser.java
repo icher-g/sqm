@@ -13,6 +13,7 @@ import io.sqm.parser.core.TokenType;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.function.BooleanSupplier;
 
 import static io.sqm.parser.spi.ParseResult.error;
 import static io.sqm.parser.spi.ParseResult.ok;
@@ -35,8 +36,7 @@ public interface Parser<T extends Node> extends Handler<T> {
                 return Double.valueOf(lexeme);
             }
             return Long.valueOf(lexeme);
-        }
-        catch (NumberFormatException nfe) {
+        } catch (NumberFormatException nfe) {
             // fallback to string if something exotic slips through
             return lexeme;
         }
@@ -76,7 +76,7 @@ public interface Parser<T extends Node> extends Handler<T> {
     /**
      * Parses a comma-delimited list of identifiers preserving quote metadata.
      *
-     * @param cur cursor positioned at the first identifier
+     * @param cur                       cursor positioned at the first identifier
      * @param expectedIdentifierMessage error message used when identifier is missing
      * @return immutable list of parsed identifiers
      */
@@ -152,6 +152,28 @@ public interface Parser<T extends Node> extends Handler<T> {
      * @return a list of parsed items.
      */
     default <R extends Node, C extends R> ParseResult<List<R>> parseItems(Class<C> clazz, Cursor cur, ParseContext ctx) {
+        return parseItems(clazz, cur, ctx, () -> cur.consumeIf(TokenType.COMMA));
+    }
+
+    /**
+     * Parses consecutive items up to a terminator, leaving the terminator on the cursor.
+     *
+     * @param <R>        supertype of parsed items
+     * @param <C>        concrete parser target type
+     * @param clazz      type of each item
+     * @param cur        cursor positioned at the first item or at the terminator
+     * @param ctx        parsing context
+     * @param terminator token that closes the list
+     * @return the parsed items or a parse error
+     */
+    default <R extends Node, C extends R> ParseResult<List<R>> parseItems(Class<C> clazz, Cursor cur, ParseContext ctx, TokenType terminator) {
+        if (cur.match(terminator)) {
+            return ok(List.of());
+        }
+        return parseItems(clazz, cur, ctx, () -> !cur.match(terminator));
+    }
+
+    private <R extends Node, C extends R> ParseResult<List<R>> parseItems(Class<C> clazz, Cursor cur, ParseContext ctx, BooleanSupplier hasNext) {
         List<R> items = new ArrayList<>();
         do {
             var result = ctx.parse(clazz, cur);
@@ -159,7 +181,7 @@ public interface Parser<T extends Node> extends Handler<T> {
                 return error(result);
             }
             items.add(result.value());
-        } while (cur.consumeIf(TokenType.COMMA));
+        } while (hasNext.getAsBoolean());
         return ok(items);
     }
 

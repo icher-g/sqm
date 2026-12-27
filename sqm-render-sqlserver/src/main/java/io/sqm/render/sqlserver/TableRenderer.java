@@ -50,7 +50,7 @@ public class TableRenderer extends io.sqm.render.ansi.TableRenderer {
             if (i > 0) {
                 w.append(", ");
             }
-            ctx.render(hints.get(i), w, TableHintRenderer.DEFAULT);
+            ctx.render(hints.get(i), w);
         }
         w.append(")");
     }

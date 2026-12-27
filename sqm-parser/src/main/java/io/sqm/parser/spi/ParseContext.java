@@ -9,6 +9,7 @@ import io.sqm.parser.core.ParserException;
 import io.sqm.parser.core.TokenType;
 
 import java.util.Deque;
+import java.util.List;
 import java.util.Objects;
 
 import static io.sqm.parser.spi.ParseResult.error;
@@ -163,6 +164,29 @@ public interface ParseContext {
             return error(e.getMessage(), -1);
         }
         return parse(parser, cur);
+    }
+
+    /**
+     * Parses a list using the registered parser for its element type.
+     *
+     * @param <T> element type
+     * @param elementType the type used to register the list parser
+     * @param cursor cursor positioned at the start of the list
+     * @return the parsed elements or a parse error
+     */
+    default <T extends Node> ParseResult<? extends List<T>> parseList(Class<T> elementType, Cursor cursor) {
+        ParseResult<List<T>> result;
+        callstack().push(elementType);
+        try {
+            result = parsers().requireListParser(elementType).parse(cursor, this);
+        } catch (ParserException e) {
+            return error(e);
+        } catch (Exception e) {
+            return error(e.getMessage(), -1);
+        } finally {
+            callstack().pop();
+        }
+        return finalize(cursor, result);
     }
 
 

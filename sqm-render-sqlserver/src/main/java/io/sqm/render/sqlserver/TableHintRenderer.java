@@ -11,8 +11,6 @@ import io.sqm.render.spi.RenderContext;
  * Renders the body of a SQL Server table lock hint.
  */
 public class TableHintRenderer implements HintRenderer<TableHint> {
-    static final TableHintRenderer DEFAULT = new TableHintRenderer();
-
     /**
      * Creates a SQL Server table hint renderer.
      */

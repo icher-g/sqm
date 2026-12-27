@@ -490,11 +490,42 @@ class PostgresValidationDialectTest {
     }
 
     @Test
+    void validate_acceptsPgHintPlanSelectHints() {
+        var validator = SchemaStatementValidator.of(SCHEMA, PostgresValidationDialect.of());
+        var query = select(col("id")).from(tbl("users"))
+            .hint("SeqScan", "users")
+            .hint("Leading", hintGroup(hintGroup("u", "s"), "t"))
+            .hint("Parallel", "users", 2, "hard")
+            .hint("Rows", "u", "s", "+10")
+            .build();
+
+        var result = validator.validate(query);
+
+        assertTrue(result.problems().isEmpty(), result.problems().toString());
+    }
+
+    @Test
+    void validate_reportsInvalidArgumentsForRecognizedHints() {
+        var validator = SchemaStatementValidator.of(SCHEMA, PostgresValidationDialect.of());
+        var query = select(col("id")).from(tbl("users"))
+            .hint("SeqScan")
+            .hint("Leading", hintGroup("u", "s", "t"))
+            .hint("Parallel", "users", "?")
+            .hint("Rows", "u", "s", "10")
+            .build();
+
+        var result = validator.validate(query);
+
+        var hintProblems = result.problems().stream().filter(problem -> "select.hint".equals(problem.clausePath())).toList();
+        assertEquals(4, hintProblems.size(), result.problems().toString());
+    }
+
+    @Test
     void validate_reportsPostgresStatementHintsAsUnsupported() {
         var validator = SchemaStatementValidator.of(SCHEMA, PostgresValidationDialect.of(SqlDialectVersion.of(18, 0)));
         Query query = select(col("id"))
             .from(tbl("users"))
-            .hint("MAX_EXECUTION_TIME", 1000)
+            .hint("FutureHint", "users")
             .build();
 
         var result = validator.validate(query);

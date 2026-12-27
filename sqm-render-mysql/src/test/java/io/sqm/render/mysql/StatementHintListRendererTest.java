@@ -55,7 +55,7 @@ class StatementHintListRendererTest {
     }
 
     @Test
-    void rendersWithAnExistingRepositoryThatHasNoListRenderer() {
+    void requiresListRendererForRetainedHints() {
         var repo = ansiCopy().register(new SelectQueryRenderer());
         var dialect = new MySqlDialect() {
             /** {@inheritDoc} */
@@ -66,8 +66,8 @@ class StatementHintListRendererTest {
         };
         var query = select(col("id")).hint("MAX_EXECUTION_TIME", 1000).from(tbl("orders")).build();
 
-        assertEquals("SELECT /*+ MAX_EXECUTION_TIME(1000) */ id FROM orders",
-            normalize(RenderContext.of(dialect).render(query).sql()));
+        var error = assertThrows(IllegalArgumentException.class, () -> RenderContext.of(dialect).render(query));
+        assertEquals("No list renderer registered for element type=" + StatementHint.class.getName(), error.getMessage());
     }
 
     @Test

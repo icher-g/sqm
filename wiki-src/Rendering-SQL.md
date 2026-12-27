@@ -74,12 +74,15 @@ that group at the same hint-list location. An empty native list emits no wrapper
 Supply the comment text without `/*` or `*/`. In bind mode, hint arguments stay
 inline and contribute no bind values.
 
-MySQL registers a `ListRenderer<StatementHint>` that writes the retained statement
-hints in a single optimizer hint comment. The list renderer calls the registered
-node renderer for each retained hint. A custom MySQL renderer repository can
-replace the list handler with `registerListRenderer(...)`. A MySQL statement
-renderer uses its built-in list renderer if its repository has no registration
-for statement hints. The render context writes replacement comments separately.
+MySQL and PostgreSQL register a `ListRenderer<StatementHint>` that writes the
+retained statement hints in a single optimizer hint comment. Each list renderer
+uses the registered node renderer for individual hints. Custom repositories
+provide the list handler with `registerListRenderer(...)`. The render context
+writes replacement comments separately.
+
+Hint renderers delegate their arguments to registered node renderers. Custom
+repositories can override argument rendering for identifiers, qualified names,
+expressions, or grouped arguments.
 
 ## Use Cases
 

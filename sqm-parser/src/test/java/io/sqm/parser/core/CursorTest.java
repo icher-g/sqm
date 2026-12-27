@@ -21,6 +21,25 @@ class CursorTest {
     }
 
     @Test
+    void readsHintWordsWithoutChangingTheOuterSqlTokens() {
+        var sql = Cursor.of("SELECT /*+ Rows(\"sales items\" orders +10) */ id", identifierQuoting);
+        sql.expect("Expected SELECT", TokenType.SELECT);
+
+        var hint = sql.readHintCommentWords();
+
+        assertEquals("Rows", hint.expect("Expected hint name", TokenType.IDENT).lexeme());
+        hint.expect("Expected argument list", TokenType.LPAREN);
+        var quoted = hint.expect("Expected table alias", TokenType.IDENT);
+        assertEquals("sales items", quoted.lexeme());
+        assertTrue(quoted.quotedIdentifier());
+        assertEquals("orders", hint.expect("Expected second table", TokenType.IDENT).lexeme());
+        assertEquals("+10", hint.expect("Expected row adjustment", TokenType.IDENT).lexeme());
+        hint.expect("Expected list end", TokenType.RPAREN);
+        assertTrue(hint.isEof());
+        assertEquals("id", sql.peek().lexeme());
+    }
+
+    @Test
     void cursor_addEOFAutomatically() {
         List<Token> tokens = List.of(
             new Token(TokenType.SELECT, "SELECT", 0),

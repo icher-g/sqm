@@ -78,4 +78,42 @@ public interface ParsersRepository extends HandlersRepository<Parser<?>> {
      * @return this.
      */
     <T extends Node> ParsersRepository register(Class<T> type, Parser<?> handler);
+
+    /**
+     * Looks up a list parser by its exact element type.
+     *
+     * @param <T>         element type
+     * @param elementType registered element type
+     * @return the list parser, or {@code null} when absent
+     */
+    default <T extends Node> ListParser<T> getListParser(Class<T> elementType) {
+        return null;
+    }
+
+    /**
+     * Looks up a required list parser by its exact element type.
+     *
+     * @param <T>         element type
+     * @param elementType registered element type
+     * @return the list parser
+     * @throws IllegalArgumentException when no list parser is registered for the type
+     */
+    default <T extends Node> ListParser<T> requireListParser(Class<T> elementType) {
+        var parser = getListParser(elementType);
+        if (parser == null) {
+            throw new IllegalArgumentException("No list parser registered for element type=" + elementType.getName());
+        }
+        return parser;
+    }
+
+    /**
+     * Registers a list parser, replacing any previous registration for its element type.
+     *
+     * @param parser the list parser to register
+     * @return this repository
+     * @throws UnsupportedOperationException if the repository supports only individual parsers
+     */
+    default ParsersRepository registerListParser(ListParser<?> parser) {
+        throw new UnsupportedOperationException("List parser registration is not supported by this repository");
+    }
 }

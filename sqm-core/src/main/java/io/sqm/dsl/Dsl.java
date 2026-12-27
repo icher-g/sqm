@@ -1711,6 +1711,16 @@ public final class Dsl {
     }
 
     /**
+     * Groups hint arguments, for example to describe an ordered pair of relations.
+     *
+     * @param args ordered hint arguments
+     * @return the grouped hint argument
+     */
+    public static GroupedHintArg hintGroup(Object... args) {
+        return GroupedHintArg.of(HintArg.fromAll(args));
+    }
+
+    /**
      * Creates a SQL Server table-variable reference.
      *
      * @param name canonical variable name with or without leading {@code @}

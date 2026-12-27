@@ -216,10 +216,10 @@ final class SqmDslVisitor extends RecursiveNodeVisitor<Void> {
     }
 
     private void appendCellInput(CellAddress address) {
-        if (address instanceof CellSelector.Value value && !(value.value() instanceof Predicate)) {
-            appendScalarInput(value.value());
-        } else if (address instanceof CellSelector.Condition condition) {
-            appendNode(condition.predicate());
+        if (address instanceof CellSelector.Value(Expression value) && !(value instanceof Predicate)) {
+            appendScalarInput(value);
+        } else if (address instanceof CellSelector.Condition(Predicate predicate)) {
+            appendNode(predicate);
         } else {
             appendNode(address);
         }
@@ -1259,7 +1259,16 @@ final class SqmDslVisitor extends RecursiveNodeVisitor<Void> {
 
     @Override
     public Void visitIdentifierHintArg(IdentifierHintArg arg) {
-        out.quote(arg.value().value());
+        appendName(arg.value());
+        return defaultResult();
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public Void visitGroupedHintArg(GroupedHintArg arg) {
+        out.append("hintGroup(").comma(arg.args(), this::appendNode).append(")");
         return defaultResult();
     }
 

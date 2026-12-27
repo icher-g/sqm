@@ -15,6 +15,7 @@ public final class Lexer {
     private static final Map<String, TokenType> KEYWORDS = new HashMap<>();
     private static final Set<String> COMPARISON_OPERATORS = Set.of("=", "<", ">", "<=", ">=", "<>", "!=");
     private static final Pattern NUM = Pattern.compile("(?:\\d+\\.\\d*|\\d*\\.\\d+|\\d+)(?:[eE][+-]?\\d+)?");
+    private static final Pattern HINT_WORD = Pattern.compile("\\G(?:\\s+|[()]|\"(?:[^\"]|\"\")*+\"|[^\\s()\"]+)");
 
     static {
         KEYWORDS.put("AND", AND);
@@ -497,6 +498,34 @@ public final class Lexer {
         String raw = s.substring(start, end + delim.length());
         pos = end + delim.length();
         return new Token(DOLLAR_STRING, raw, start);
+    }
+
+    static List<Token> lexHintWords(String content, int start) {
+        if (content.contains("/*") || content.indexOf('\0') >= 0) {
+            throw new ParserException("Invalid optimizer hint comment contents", start);
+        }
+        var tokens = new ArrayList<Token>();
+        var matcher = HINT_WORD.matcher(content);
+        int end = 0;
+        while (matcher.find()) {
+            var word = matcher.group();
+            int pos = start + matcher.start();
+            end = matcher.end();
+            if (word.isBlank()) {
+                continue;
+            }
+            tokens.add(switch (word.charAt(0)) {
+                case '(' -> new Token(LPAREN, word, pos);
+                case ')' -> new Token(RPAREN, word, pos);
+                case '"' -> new Token(IDENT, word.substring(1, word.length() - 1).replace("\"\"", "\""), pos, '"');
+                default -> new Token(IDENT, word, pos);
+            });
+        }
+        if (end != content.length()) {
+            throw new ParserException("Unterminated quoted optimizer hint argument", start + end);
+        }
+        tokens.add(new Token(EOF, "", start + end));
+        return tokens;
     }
 
     private Token readCommentHint() {

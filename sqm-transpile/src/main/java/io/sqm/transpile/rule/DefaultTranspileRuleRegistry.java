@@ -51,6 +51,7 @@ public final class DefaultTranspileRuleRegistry implements TranspileRuleRegistry
             new PostgresMergeDoNothingUnsupportedRule(),
             new PostgresMergeNotMatchedBySourceToOracleUnsupportedRule(),
             new PostgresToOracleDistinctOnUnsupportedRule(),
+            new PostgresHintDroppingRule(),
             new MySqlToPostgresNullSafeComparisonRule(),
             new MySqlHintDroppingRule(),
             new MySqlToPostgresOnDuplicateKeyUnsupportedRule(),

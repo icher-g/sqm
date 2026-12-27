@@ -2,14 +2,18 @@ package io.sqm.json;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.sqm.core.Expression;
+import io.sqm.core.Hint;
 import io.sqm.core.HintArg;
 import io.sqm.core.IdentifierHintArg;
+import io.sqm.core.Node;
 import io.sqm.core.StatementHint;
 import io.sqm.core.Table;
 import io.sqm.core.TableHint;
 import io.sqm.core.TableRef;
 import org.junit.jupiter.api.Test;
 
+import static io.sqm.dsl.Dsl.hintGroup;
+import static io.sqm.dsl.Dsl.statementHint;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -17,6 +21,15 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class HintJsonTest {
 
     private final ObjectMapper mapper = SqmJsonMixins.createDefault();
+
+    @Test
+    void roundTripsGroupedHintArguments() throws Exception {
+        var group = hintGroup(hintGroup("a", "b"), "c");
+        var hint = statementHint("Leading", group);
+
+        assertEquals(hint, mapper.readValue(mapper.writeValueAsString(hint), Hint.class));
+        assertEquals(group, mapper.readValue(mapper.writeValueAsString(group), Node.class));
+    }
 
     @Test
     void serializesAndDeserializesGenericStatementHint() throws Exception {

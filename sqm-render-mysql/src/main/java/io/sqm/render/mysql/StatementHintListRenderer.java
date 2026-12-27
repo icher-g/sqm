@@ -4,7 +4,6 @@ import io.sqm.core.StatementHint;
 import io.sqm.core.dialect.SqlFeature;
 import io.sqm.core.dialect.UnsupportedDialectFeatureException;
 import io.sqm.render.SqlWriter;
-import io.sqm.render.ansi.StatementHintRenderer;
 import io.sqm.render.defaults.DefaultSqlWriter;
 import io.sqm.render.mysql.spi.MySqlDialect;
 import io.sqm.render.mysql.spi.MySqlOptimizerHintNormalizationPolicy;
@@ -18,9 +17,6 @@ import java.util.stream.Collectors;
  * Renders retained MySQL statement hints in a single optimizer hint comment.
  */
 public final class StatementHintListRenderer implements ListRenderer<StatementHint> {
-    static final StatementHintListRenderer DEFAULT = new StatementHintListRenderer();
-    private static final StatementHintRenderer DEFAULT_HINT_RENDERER = new StatementHintRenderer();
-
     /**
      * Creates a renderer for MySQL statement hint lists.
      */
@@ -55,7 +51,7 @@ public final class StatementHintListRenderer implements ListRenderer<StatementHi
         var body = hints.stream()
             .map(hint -> {
                 var fragment = new DefaultSqlWriter(ctx);
-                ctx.render(hint, fragment, DEFAULT_HINT_RENDERER);
+                ctx.render(hint, fragment);
                 return normalization.normalize(fragment.toText(List.of()).sql());
             })
             .collect(Collectors.joining(" "));

@@ -1,9 +1,6 @@
 package io.sqm.render.ansi;
 
-import io.sqm.core.ExpressionHintArg;
-import io.sqm.core.IdentifierHintArg;
-import io.sqm.core.QualifiedNameHintArg;
-import io.sqm.core.StatementHint;
+import io.sqm.core.*;
 import io.sqm.core.dialect.SqlFeature;
 import io.sqm.core.dialect.UnsupportedDialectFeatureException;
 import io.sqm.render.SqlWriter;
@@ -41,17 +38,6 @@ public class StatementHintRenderer implements HintRenderer<StatementHint> {
         if (hint.args().isEmpty()) {
             return;
         }
-        writer.append("(");
-        for (int i = 0; i < hint.args().size(); i++) {
-            if (i > 0) {
-                writer.append(", ");
-            }
-            switch (hint.args().get(i)) {
-                case IdentifierHintArg arg -> writer.append(arg.value().value());
-                case QualifiedNameHintArg arg -> writer.append(String.join(".", arg.value().values()));
-                case ExpressionHintArg arg -> writer.append(arg.value());
-            }
-        }
-        writer.append(")");
+        writer.append("(").comma(hint.args()).append(")");
     }
 }
