@@ -48,4 +48,12 @@ public interface HintVisitor<R> {
      * @return visitor result
      */
     R visitExpressionHintArg(ExpressionHintArg arg);
+
+    /**
+     * Visits a group of hint arguments.
+     *
+     * @param arg grouped argument
+     * @return visitor result
+     */
+    R visitGroupedHintArg(GroupedHintArg arg);
 }

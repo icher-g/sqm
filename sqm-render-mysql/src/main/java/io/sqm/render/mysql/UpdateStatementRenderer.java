@@ -30,7 +30,7 @@ public class UpdateStatementRenderer extends io.sqm.render.ansi.UpdateStatementR
      */
     @Override
     protected void renderAfterUpdateKeyword(UpdateStatement node, RenderContext ctx, SqlWriter w) {
-        ctx.renderHints(node.hints(), w, StatementHintListRenderer.DEFAULT);
+        MySqlHintRenderSupport.renderStatementHints(node.hints(), ctx, w);
     }
 
     /**

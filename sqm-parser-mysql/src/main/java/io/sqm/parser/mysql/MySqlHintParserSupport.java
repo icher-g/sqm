@@ -1,15 +1,16 @@
 package io.sqm.parser.mysql;
 
-import io.sqm.core.Expression;
+import io.sqm.core.ExpressionHintArg;
+import io.sqm.core.HintArg;
 import io.sqm.core.Identifier;
-import io.sqm.core.QualifiedName;
+import io.sqm.core.IdentifierHintArg;
+import io.sqm.core.QualifiedNameHintArg;
 import io.sqm.core.StatementHint;
 import io.sqm.parser.core.Cursor;
 import io.sqm.parser.core.Token;
 import io.sqm.parser.core.TokenType;
 import io.sqm.parser.spi.ParseContext;
 
-import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
@@ -26,7 +27,7 @@ final class MySqlHintParserSupport {
         var hints = new ArrayList<StatementHint>();
         while (!cur.isEof()) {
             var name = cur.expect("Expected hint name", MySqlHintParserSupport::isHintNameToken).lexeme();
-            var args = new ArrayList<>();
+            var args = new ArrayList<HintArg>();
             if (cur.consumeIf(TokenType.LPAREN)) {
                 while (!cur.match(TokenType.RPAREN)) {
                     args.add(parseArg(cur, ctx));
@@ -34,7 +35,7 @@ final class MySqlHintParserSupport {
                 }
                 cur.expect("Expected ) after hint arguments", TokenType.RPAREN);
             }
-            hints.add(StatementHint.of(Identifier.of(name), args.toArray()));
+            hints.add(StatementHint.of(Identifier.of(name), args));
         }
         return List.copyOf(hints);
     }
@@ -56,34 +57,32 @@ final class MySqlHintParserSupport {
         return token.type() == TokenType.IDENT;
     }
 
-    private static Object parseArg(Cursor cur, ParseContext ctx) {
+    private static HintArg parseArg(Cursor cur, ParseContext ctx) {
         var token = cur.peek();
-        if (token.type() == TokenType.NUMBER) {
-            int mark = cur.mark();
+        int mark = cur.mark();
+        if (token.type() == TokenType.NUMBER || token.type() == TokenType.STRING) {
             cur.advance();
             if (cur.match(TokenType.COMMA) || cur.match(TokenType.RPAREN) || cur.match(TokenType.IDENT)) {
-                return parseNumericLiteral(token.lexeme());
-            }
-            cur.restore(mark);
-        }
-        if (token.type() == TokenType.STRING) {
-            int mark = cur.mark();
-            cur.advance();
-            if (cur.match(TokenType.COMMA) || cur.match(TokenType.RPAREN) || cur.match(TokenType.IDENT)) {
-                return Expression.literal(token.lexeme());
+                int end = cur.mark();
+                cur.restore(mark);
+                return parseArg(ExpressionHintArg.class, cur.advance(end), ctx);
             }
             cur.restore(mark);
         }
         if (token.type() == TokenType.IDENT) {
-            int mark = cur.mark();
-            var parts = new ArrayList<String>();
-            parts.add(cur.advance().lexeme());
+            cur.advance();
+            boolean qualified = false;
             while (cur.consumeIf(TokenType.DOT)) {
-                parts.add(cur.expect("Expected identifier after . in hint argument", TokenType.IDENT).lexeme());
+                cur.expect("Expected identifier after . in hint argument", TokenType.IDENT);
+                qualified = true;
             }
-            if (cur.match(TokenType.COMMA) || cur.match(TokenType.RPAREN)
-                || cur.match(TokenType.IDENT) || cur.match(TokenType.NUMBER) || cur.match(TokenType.STRING)) {
-                return parts.size() == 1 ? parts.getFirst() : QualifiedName.of(parts);
+            if (cur.match(TokenType.COMMA) || cur.match(TokenType.RPAREN) || cur.match(TokenType.IDENT) || cur.match(TokenType.NUMBER) || cur.match(TokenType.STRING)) {
+                int end = cur.mark();
+                cur.restore(mark);
+                var argument = cur.advance(end);
+                return qualified
+                    ? parseArg(QualifiedNameHintArg.class, argument, ctx)
+                    : parseArg(IdentifierHintArg.class, argument, ctx);
             }
             cur.restore(mark);
         }
@@ -93,25 +92,21 @@ final class MySqlHintParserSupport {
             throw new IllegalArgumentException("Expected hint argument");
         }
         var exprCursor = cur.advance(end);
-        int mark = exprCursor.mark();
-        var expression = ctx.parse(Expression.class, exprCursor);
+        var expression = ctx.parse(ExpressionHintArg.class, exprCursor);
         if (!expression.isError()) {
             return expression.value();
         }
-        exprCursor.restore(mark);
-        return stringify(exprCursor);
+        exprCursor.restore(0);
+        var word = new Token(TokenType.IDENT, stringify(exprCursor), token.pos());
+        return parseArg(IdentifierHintArg.class, new Cursor(List.of(word)), ctx);
     }
 
-    private static Expression parseNumericLiteral(String text) {
-        if (text.matches("-?\\d+")) {
-            try {
-                return Expression.literal(Long.parseLong(text));
-            }
-            catch (NumberFormatException ignored) {
-                return Expression.literal(new BigDecimal(text));
-            }
+    private static <T extends HintArg> T parseArg(Class<T> type, Cursor cursor, ParseContext ctx) {
+        var result = ctx.parse(type, cursor);
+        if (result.isError()) {
+            throw new IllegalArgumentException(result.errorMessage());
         }
-        return Expression.literal(new BigDecimal(text));
+        return result.value();
     }
 
     private static String stringify(Cursor cur) {

@@ -4,15 +4,16 @@ import io.sqm.core.TableHint;
 import io.sqm.core.dialect.SqlFeature;
 import io.sqm.core.dialect.UnsupportedDialectFeatureException;
 import io.sqm.render.SqlWriter;
+import io.sqm.render.defaults.DefaultSqlWriter;
 import io.sqm.render.spi.HintRenderer;
 import io.sqm.render.spi.RenderContext;
+
+import java.util.List;
 
 /**
  * Renders an individual MySQL index hint.
  */
 public class TableHintRenderer implements HintRenderer<TableHint> {
-    static final TableHintRenderer DEFAULT = new TableHintRenderer();
-
     /**
      * Creates a MySQL table hint renderer.
      */
@@ -44,8 +45,8 @@ public class TableHintRenderer implements HintRenderer<TableHint> {
         if (scope != null) {
             writer.space().append("FOR").space().append(scope);
         }
-        writer.space().append("(");
-        MySqlHintRenderSupport.renderHintArgs(hint, ctx, writer);
-        writer.append(")");
+        var arguments = new DefaultSqlWriter(new IndexHintRenderContext(ctx.dialect()));
+        arguments.comma(hint.args());
+        writer.space().append("(").append(arguments.toText(List.of()).sql()).append(")");
     }
 }

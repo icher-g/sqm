@@ -9,7 +9,7 @@ import java.util.Objects;
 /**
  * Typed hint argument root.
  */
-public sealed interface HintArg extends Node permits ExpressionHintArg, IdentifierHintArg, QualifiedNameHintArg {
+public sealed interface HintArg extends Node permits ExpressionHintArg, IdentifierHintArg, QualifiedNameHintArg, GroupedHintArg {
 
     /**
      * Converts a convenience value into a typed hint argument.

@@ -465,6 +465,15 @@ public abstract class RecursiveNodeTransformer implements NodeTransformer {
         return arg;
     }
 
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public Node visitGroupedHintArg(GroupedHintArg arg) {
+        List<HintArg> args = new ArrayList<>(arg.args().size());
+        return apply(arg.args(), args) ? GroupedHintArg.of(args) : arg;
+    }
+
     @Override
     public Node visitQualifiedNameHintArg(QualifiedNameHintArg arg) {
         return arg;

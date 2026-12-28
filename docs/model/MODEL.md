@@ -161,6 +161,10 @@ Node
 |  |- StatementHint
 |  `- TableHint
 |- HintArg
+|  |- IdentifierHintArg
+|  |- QualifiedNameHintArg
+|  |- ExpressionHintArg
+|  `- GroupedHintArg
 |- Statement
 |  |- Query
 |  |  |- CompositeQuery
@@ -398,6 +402,10 @@ graph TD
   Hint --> StatementHint
   Hint --> TableHint
   Node --> HintArg
+  HintArg --> IdentifierHintArg
+  HintArg --> QualifiedNameHintArg
+  HintArg --> ExpressionHintArg
+  HintArg --> GroupedHintArg
   Node --> ResultTarget
   ResultTarget --> RelationResultTarget
   ResultTarget --> VariableResultTarget
@@ -704,7 +712,11 @@ graph TD
 
 - **HintArg**
   Typed hint argument abstraction used to preserve structural argument meaning instead of raw hint-body text.
-  Current shipped forms cover identifier, qualified-name, and expression arguments.
+  Forms include identifier, qualified-name, expression, and grouped arguments.
+
+- **GroupedHintArg**
+  An ordered group of hint arguments. Groups can nest to express a PostgreSQL
+  pg_hint_plan join pair such as `Leading(((a b) c))`.
 
 ---
 

@@ -1,6 +1,7 @@
 package io.sqm.core.match;
 
 import io.sqm.core.ExpressionHintArg;
+import io.sqm.core.GroupedHintArg;
 import io.sqm.core.HintArg;
 import io.sqm.core.IdentifierHintArg;
 import io.sqm.core.QualifiedNameHintArg;
@@ -48,6 +49,16 @@ public final class HintArgMatchImpl<R> implements HintArgMatch<R> {
     public HintArgMatch<R> expression(Function<ExpressionHintArg, R> function) {
         if (!matched && arg instanceof ExpressionHintArg expressionHintArg) {
             result = function.apply(expressionHintArg);
+            matched = true;
+        }
+        return this;
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    public HintArgMatch<R> grouped(Function<GroupedHintArg, R> function) {
+        if (!matched && arg instanceof GroupedHintArg group) {
+            result = function.apply(group);
             matched = true;
         }
         return this;

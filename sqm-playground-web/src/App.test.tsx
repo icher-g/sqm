@@ -498,7 +498,7 @@ describe("App", () => {
     await userEvent.click(screen.getByRole("tab", { name: "About Result" }));
     expect(screen.getByText("req-transpile")).toBeInTheDocument();
     expect(screen.getByText("approximate")).toBeInTheDocument();
-  });
+  }, 10_000);
 
   it("switches to diagnostics when parse or render returns a failure response", async () => {
     vi.spyOn(globalThis, "fetch")

@@ -23,6 +23,18 @@ import static org.junit.jupiter.api.Assertions.*;
 class RenderContextTest {
 
     @Test
+    void renderItemsUsesRegisteredRenderersAndSeparatesOnlyExistingItems() {
+        var renderer = new LiteralRenderer();
+        var context = RenderContext.of(new RenderTestDialect().register(renderer));
+        var writer = new DefaultSqlWriter(context);
+
+        renderer.renderItems(List.of(), " ", writer);
+        renderer.renderItems(List.of(lit(1), lit(2)), " ", writer);
+
+        assertEquals("1 2", writer.toText(List.of()).sql());
+    }
+
+    @Test
     void renderInlineUsesFormatterAndNoParams() {
         var dialect = new RenderTestDialect()
             .register(new LiteralRenderer())

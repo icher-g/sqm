@@ -10,6 +10,7 @@ Current PostgreSQL support includes:
 
 - PostgreSQL query syntax such as:
   - `DISTINCT ON`
+  - `pg_hint_plan` optimizer hints on `SELECT`
   - arrays, subscripts, and slices
   - `AT TIME ZONE`
   - PostgreSQL pattern predicates and operator families in the shipped parser/render scope
@@ -43,6 +44,27 @@ System.out.println(sql);
 ```
 
 ## Query Examples
+
+### Optimizer hints
+
+SQM accepts a single `pg_hint_plan` comment immediately before or after
+`SELECT` and renders it after `SELECT`. Ordinary comments are ignored.
+Parsing and rendering preserve unrecognized hint names and their arguments.
+PostgreSQL validation reports unknown hints and invalid arguments for known hints.
+The parser repository registers handlers for the comment, individual hints, and
+their arguments. The cursor exposes a separate token stream for the hint body,
+where words such as `+10` stay together and spaces separate arguments.
+The PostgreSQL server must load the extension to apply these hints. [pg_hint_plan documentation](https://pg-hint-plan.readthedocs.io/en/latest/description.html)
+
+```sql
+SELECT /*+ IndexScan(o idx_orders_total) Leading((o c)) */ o.id
+FROM orders o JOIN customers c ON o.customer_id = c.id
+```
+
+The DSL represents these hints with `statementHint` and nested join pairs with
+`hintGroup`. For example, `statementHint("Leading", hintGroup("o", "c"))`
+produces `Leading((o c))`. When approximate rewrites are enabled, transpiling to
+another dialect drops the hints and reports a warning.
 
 `DISTINCT ON`:
 

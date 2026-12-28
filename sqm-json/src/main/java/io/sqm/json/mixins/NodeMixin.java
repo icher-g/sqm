@@ -52,6 +52,7 @@ import io.sqm.core.*;
     @JsonSubTypes.Type(value = IdentifierHintArg.Impl.class, name = "identifierHintArg"),
     @JsonSubTypes.Type(value = QualifiedNameHintArg.Impl.class, name = "qualifiedNameHintArg"),
     @JsonSubTypes.Type(value = ExpressionHintArg.Impl.class, name = "expressionHintArg"),
+    @JsonSubTypes.Type(value = GroupedHintArg.Impl.class, name = "grouped_hint_arg"),
     @JsonSubTypes.Type(value = ResultClause.Impl.class, name = "resultClause"),
     @JsonSubTypes.Type(value = RelationResultTarget.Impl.class, name = "relationResultTarget"),
     @JsonSubTypes.Type(value = VariableResultTarget.Impl.class, name = "variableResultTarget"),

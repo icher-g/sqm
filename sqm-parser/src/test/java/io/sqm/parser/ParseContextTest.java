@@ -9,9 +9,50 @@ import io.sqm.parser.core.TokenType;
 import io.sqm.parser.spi.*;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+import java.util.Objects;
+
+import static io.sqm.dsl.Dsl.lit;
 import static org.junit.jupiter.api.Assertions.*;
 
 class ParseContextTest {
+
+    @Test
+    void parseListUsesTheRegisteredParserForCommaAndWhitespaceLists() {
+        var repository = new DefaultParsersRepository();
+        var item = new SingleTokenExpressionParser();
+        repository.register(item);
+        repository.registerListParser(new ExpressionListParser(item, false));
+        var context = TestSupport.context(repository);
+
+        var commaList = context.parseList(Expression.class, Cursor.of("(a,b)", context.identifierQuoting()));
+        assertTrue(commaList.ok(), commaList.errorMessage());
+        assertEquals(List.of(lit(1), lit(1)), commaList.value());
+
+        repository.registerListParser(new ExpressionListParser(item, true));
+        var spaceList = context.parseList(Expression.class, Cursor.of("(a b)", context.identifierQuoting()));
+        var emptyList = context.parseList(Expression.class, Cursor.of("()", context.identifierQuoting()));
+        assertTrue(spaceList.ok(), spaceList.errorMessage());
+        assertEquals(commaList.value(), spaceList.value());
+        assertTrue(emptyList.ok(), emptyList.errorMessage());
+        assertTrue(emptyList.value().isEmpty());
+        assertTrue(context.callstack().isEmpty());
+    }
+
+    @Test
+    void parseListReportsMissingParsersAndPreservesSyntaxErrorPositions() {
+        var repository = new DefaultParsersRepository();
+        var context = TestSupport.context(repository);
+        var missing = context.parseList(Expression.class, Cursor.of("(a)", context.identifierQuoting()));
+        assertTrue(Objects.requireNonNull(missing.errorMessage()).contains("No list parser registered"));
+
+        var item = new SingleTokenExpressionParser();
+        repository.register(item);
+        repository.registerListParser(new ExpressionListParser(item, false));
+        var malformed = context.parseList(Expression.class, Cursor.of("a", context.identifierQuoting()));
+        assertEquals("Expected '(' at 0", malformed.errorMessage());
+        assertTrue(context.callstack().isEmpty());
+    }
 
     @Test
     void parseRejectsBlankSpec() {
@@ -136,6 +177,25 @@ class ParseContextTest {
         @Override
         public Class<Expression> targetType() {
             return Expression.class;
+        }
+    }
+
+    private record ExpressionListParser(Parser<Expression> item, boolean whitespace) implements ListParser<Expression> {
+        @Override
+        public Class<Expression> elementType() {
+            return Expression.class;
+        }
+
+        @Override
+        public ParseResult<List<Expression>> parse(Cursor cursor, ParseContext context) {
+            cursor.expect("Expected '('", TokenType.LPAREN);
+            ParseResult<List<Expression>> result = whitespace
+                ? item.parseItems(Expression.class, cursor, context, TokenType.RPAREN)
+                : item.parseItems(Expression.class, cursor, context);
+            if (result.ok()) {
+                cursor.expect("Expected ')'", TokenType.RPAREN);
+            }
+            return result;
         }
     }
 

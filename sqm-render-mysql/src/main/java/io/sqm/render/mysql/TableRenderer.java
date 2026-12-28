@@ -35,7 +35,7 @@ public class TableRenderer extends io.sqm.render.ansi.TableRenderer {
     protected void renderTableHints(Table node, RenderContext ctx, SqlWriter w) {
         ctx.renderHints(node.hints(), w, hints -> {
             for (var hint : hints) {
-                ctx.render(hint, w.space(), TableHintRenderer.DEFAULT);
+                ctx.render(hint, w.space());
             }
         });
     }

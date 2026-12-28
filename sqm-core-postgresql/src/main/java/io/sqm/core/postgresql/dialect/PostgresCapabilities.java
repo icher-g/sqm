@@ -44,6 +44,7 @@ public final class PostgresCapabilities {
                 SqlFeature.ESCAPE_STRING_LITERAL,
                 SqlFeature.DOLLAR_STRING_LITERAL,
                 SqlFeature.DISTINCT_ON,
+                SqlFeature.OPTIMIZER_HINT_COMMENT,
                 SqlFeature.DML_RESULT_CLAUSE,
                 SqlFeature.INSERT_ON_CONFLICT,
                 SqlFeature.UPDATE_FROM,

@@ -33,28 +33,36 @@ public abstract class RecursiveNodeVisitor<R> implements NodeVisitor<R> {
      */
     protected abstract R defaultResult();
 
-    /** {@inheritDoc} */
+    /**
+     * {@inheritDoc}
+     */
     @Override
     public R visitModelColumn(ModelColumn node) {
         accept(node.expression());
         return defaultResult();
     }
 
-    /** {@inheritDoc} */
+    /**
+     * {@inheritDoc}
+     */
     @Override
     public R visitCellRefExpr(CellRefExpr node) {
         node.selectors().forEach(this::accept);
         return defaultResult();
     }
 
-    /** {@inheritDoc} */
+    /**
+     * {@inheritDoc}
+     */
     @Override
     public R visitCellTarget(CellTarget node) {
         node.addresses().forEach(this::accept);
         return defaultResult();
     }
 
-    /** {@inheritDoc} */
+    /**
+     * {@inheritDoc}
+     */
     @Override
     public R visitModelAggregateExpr(ModelAggregateExpr node) {
         accept(node.aggregate());
@@ -62,26 +70,34 @@ public abstract class RecursiveNodeVisitor<R> implements NodeVisitor<R> {
         return defaultResult();
     }
 
-    /** {@inheritDoc} */
+    /**
+     * {@inheritDoc}
+     */
     @Override
     public R visitCurrentDimensionExpr(CurrentDimensionExpr node) {
         return defaultResult();
     }
 
-    /** {@inheritDoc} */
+    /**
+     * {@inheritDoc}
+     */
     @Override
     public R visitIterationNumberExpr(IterationNumberExpr node) {
         return defaultResult();
     }
 
-    /** {@inheritDoc} */
+    /**
+     * {@inheritDoc}
+     */
     @Override
     public R visitPreviousModelValueExpr(PreviousModelValueExpr node) {
         accept(node.cell());
         return defaultResult();
     }
 
-    /** {@inheritDoc} */
+    /**
+     * {@inheritDoc}
+     */
     @Override
     public R visitPresenceValueExpr(PresenceValueExpr node) {
         accept(node.cell());
@@ -90,14 +106,18 @@ public abstract class RecursiveNodeVisitor<R> implements NodeVisitor<R> {
         return defaultResult();
     }
 
-    /** {@inheritDoc} */
+    /**
+     * {@inheritDoc}
+     */
     @Override
     public R visitCellPresentPredicate(CellPresentPredicate node) {
         accept(node.cell());
         return defaultResult();
     }
 
-    /** {@inheritDoc} */
+    /**
+     * {@inheritDoc}
+     */
     @Override
     public R visitIterationSpec(IterationSpec node) {
         accept(node.limit());
@@ -105,7 +125,9 @@ public abstract class RecursiveNodeVisitor<R> implements NodeVisitor<R> {
         return defaultResult();
     }
 
-    /** {@inheritDoc} */
+    /**
+     * {@inheritDoc}
+     */
     @Override
     public R visitModelRule(ModelRule node) {
         accept(node.target());
@@ -114,7 +136,9 @@ public abstract class RecursiveNodeVisitor<R> implements NodeVisitor<R> {
         return defaultResult();
     }
 
-    /** {@inheritDoc} */
+    /**
+     * {@inheritDoc}
+     */
     @Override
     public R visitModelRules(ModelRules node) {
         accept(node.iteration());
@@ -122,7 +146,9 @@ public abstract class RecursiveNodeVisitor<R> implements NodeVisitor<R> {
         return defaultResult();
     }
 
-    /** {@inheritDoc} */
+    /**
+     * {@inheritDoc}
+     */
     @Override
     public R visitMainModel(MainModel node) {
         node.partitions().forEach(this::accept);
@@ -132,7 +158,9 @@ public abstract class RecursiveNodeVisitor<R> implements NodeVisitor<R> {
         return defaultResult();
     }
 
-    /** {@inheritDoc} */
+    /**
+     * {@inheritDoc}
+     */
     @Override
     public R visitReferenceModel(ReferenceModel node) {
         accept(node.query());
@@ -141,7 +169,9 @@ public abstract class RecursiveNodeVisitor<R> implements NodeVisitor<R> {
         return defaultResult();
     }
 
-    /** {@inheritDoc} */
+    /**
+     * {@inheritDoc}
+     */
     @Override
     public R visitModelClause(ModelClause node) {
         node.references().forEach(this::accept);
@@ -149,28 +179,36 @@ public abstract class RecursiveNodeVisitor<R> implements NodeVisitor<R> {
         return defaultResult();
     }
 
-    /** {@inheritDoc} */
+    /**
+     * {@inheritDoc}
+     */
     @Override
     public R visitCellSelectorValue(CellSelector.Value node) {
         accept(node.value());
         return defaultResult();
     }
 
-    /** {@inheritDoc} */
+    /**
+     * {@inheritDoc}
+     */
     @Override
     public R visitCellSelectorCondition(CellSelector.Condition node) {
         accept(node.predicate());
         return defaultResult();
     }
 
-    /** {@inheritDoc} */
+    /**
+     * {@inheritDoc}
+     */
     @Override
     public R visitIsAnyPredicate(IsAnyPredicate node) {
         accept(node.dimension());
         return defaultResult();
     }
 
-    /** {@inheritDoc} */
+    /**
+     * {@inheritDoc}
+     */
     @Override
     public R visitCellForValues(CellFor.Values node) {
         accept(node.values());
@@ -178,7 +216,9 @@ public abstract class RecursiveNodeVisitor<R> implements NodeVisitor<R> {
     }
 
 
-    /** {@inheritDoc} */
+    /**
+     * {@inheritDoc}
+     */
     @Override
     public R visitCellForRange(CellFor.Range node) {
         accept(node.likePattern());
@@ -462,6 +502,7 @@ public abstract class RecursiveNodeVisitor<R> implements NodeVisitor<R> {
         accept(assignment.value());
         return defaultResult();
     }
+
     /**
      * Visits a {@link CaseExpr} node representing a {@code CASE WHEN ... THEN ... END} expression.
      *
@@ -764,6 +805,15 @@ public abstract class RecursiveNodeVisitor<R> implements NodeVisitor<R> {
     }
 
     /**
+     * {@inheritDoc}
+     */
+    @Override
+    public R visitGroupedHintArg(GroupedHintArg arg) {
+        arg.args().forEach(this::accept);
+        return defaultResult();
+    }
+
+    /**
      * Visits a {@link QueryTable}, representing a derived table
      * or subquery used in the {@code FROM} clause.
      *
@@ -906,110 +956,144 @@ public abstract class RecursiveNodeVisitor<R> implements NodeVisitor<R> {
         return defaultResult();
     }
 
-    /** {@inheritDoc} */
+    /**
+     * {@inheritDoc}
+     */
     @Override
     public R visitPatternMeasure(PatternMeasure measure) {
         accept(measure.expression());
         return defaultResult();
     }
 
-    /** {@inheritDoc} */
+    /**
+     * {@inheritDoc}
+     */
     @Override
     public R visitPatternDefinition(PatternDefinition definition) {
         accept(definition.condition());
         return defaultResult();
     }
 
-    /** {@inheritDoc} */
+    /**
+     * {@inheritDoc}
+     */
     @Override
     public R visitPatternSubset(PatternSubset subset) {
         return defaultResult();
     }
 
-    /** {@inheritDoc} */
+    /**
+     * {@inheritDoc}
+     */
     @Override
     public R visitRowsPerMatch(RowsPerMatch rowsPerMatch) {
         return defaultResult();
     }
 
-    /** {@inheritDoc} */
+    /**
+     * {@inheritDoc}
+     */
     @Override
     public R visitAfterMatchSkip(AfterMatchSkip afterMatchSkip) {
         return defaultResult();
     }
 
-    /** {@inheritDoc} */
+    /**
+     * {@inheritDoc}
+     */
     @Override
     public R visitPatternVariable(MatchPattern.Variable pattern) {
         return defaultResult();
     }
 
-    /** {@inheritDoc} */
+    /**
+     * {@inheritDoc}
+     */
     @Override
     public R visitPatternSequence(MatchPattern.Sequence pattern) {
         pattern.elements().forEach(this::accept);
         return defaultResult();
     }
 
-    /** {@inheritDoc} */
+    /**
+     * {@inheritDoc}
+     */
     @Override
     public R visitPatternAlternation(MatchPattern.Alternation pattern) {
         pattern.alternatives().forEach(this::accept);
         return defaultResult();
     }
 
-    /** {@inheritDoc} */
+    /**
+     * {@inheritDoc}
+     */
     @Override
     public R visitPatternPermutation(MatchPattern.Permutation pattern) {
         pattern.elements().forEach(this::accept);
         return defaultResult();
     }
 
-    /** {@inheritDoc} */
+    /**
+     * {@inheritDoc}
+     */
     @Override
     public R visitPatternAnchor(MatchPattern.Anchor pattern) {
         return defaultResult();
     }
 
-    /** {@inheritDoc} */
+    /**
+     * {@inheritDoc}
+     */
     @Override
     public R visitEmptyPattern(MatchPattern.Empty pattern) {
         return defaultResult();
     }
 
-    /** {@inheritDoc} */
+    /**
+     * {@inheritDoc}
+     */
     @Override
     public R visitPatternExclusion(MatchPattern.Exclusion pattern) {
         accept(pattern.pattern());
         return defaultResult();
     }
 
-    /** {@inheritDoc} */
+    /**
+     * {@inheritDoc}
+     */
     @Override
     public R visitQuantifiedPattern(MatchPattern.Quantified pattern) {
         accept(pattern.pattern());
         return defaultResult();
     }
 
-    /** {@inheritDoc} */
+    /**
+     * {@inheritDoc}
+     */
     @Override
     public R visitPatternColumnExpr(PatternColumnExpr expression) {
         return defaultResult();
     }
 
-    /** {@inheritDoc} */
+    /**
+     * {@inheritDoc}
+     */
     @Override
     public R visitClassifierExpr(ClassifierExpr expression) {
         return defaultResult();
     }
 
-    /** {@inheritDoc} */
+    /**
+     * {@inheritDoc}
+     */
     @Override
     public R visitMatchNumberExpr(MatchNumberExpr expression) {
         return defaultResult();
     }
 
-    /** {@inheritDoc} */
+    /**
+     * {@inheritDoc}
+     */
     @Override
     public R visitPatternNavigationExpr(PatternNavigationExpr expression) {
         accept(expression.expression());
@@ -1017,7 +1101,9 @@ public abstract class RecursiveNodeVisitor<R> implements NodeVisitor<R> {
         return defaultResult();
     }
 
-    /** {@inheritDoc} */
+    /**
+     * {@inheritDoc}
+     */
     @Override
     public R visitPatternEvaluationExpr(PatternEvaluationExpr expression) {
         accept(expression.expression());

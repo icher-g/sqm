@@ -22,7 +22,7 @@ public final class Renderers {
      */
     public static RenderersRepository postgres() {
         if (repository == null) {
-            repository = registerDefaults(io.sqm.render.ansi.Renderers.ansi());
+            repository = registerDefaults(ansiCopy());
         }
         return repository;
     }
@@ -44,6 +44,13 @@ public final class Renderers {
 
     private static RenderersRepository registerDefaults(RenderersRepository r) {
         return r
+            .register(new SelectQueryRenderer())
+            .register(new StatementHintRenderer())
+            .register(new GroupedHintArgRenderer())
+            .register(new IdentifierHintArgRenderer())
+            .register(new ExpressionHintArgRenderer())
+            .register(new QualifiedNameHintArgRenderer())
+            .registerListRenderer(new StatementHintListRenderer())
             .register(new CteDefRenderer())
             .register(new InsertStatementRenderer())
             .register(new UpdateStatementRenderer())

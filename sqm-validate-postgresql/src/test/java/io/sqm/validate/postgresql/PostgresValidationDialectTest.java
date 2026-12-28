@@ -7,10 +7,13 @@ import io.sqm.catalog.model.CatalogType;
 import io.sqm.core.CteDef;
 import io.sqm.core.MergeStatement;
 import io.sqm.core.Query;
+import io.sqm.core.QuoteStyle;
 import io.sqm.core.dialect.SqlDialectVersion;
 import io.sqm.core.dialect.SqlFeature;
 import io.sqm.validate.api.ValidationProblem;
 import io.sqm.validate.schema.SchemaStatementValidator;
+import io.sqm.validate.postgresql.rule.PostgresStatementHintValidationRule;
+import io.sqm.validate.schema.internal.SchemaValidationContext;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -490,11 +493,69 @@ class PostgresValidationDialectTest {
     }
 
     @Test
+    void validate_acceptsPgHintPlanSelectHints() {
+        var validator = SchemaStatementValidator.of(SCHEMA, PostgresValidationDialect.of());
+        var query = select(col("id")).from(tbl("users"))
+            .hint("SeqScan", "users")
+            .hint("IndexScan", "users", "idx_users")
+            .hint("HashJoin", "u", "s")
+            .hint("Leading", hintGroup(hintGroup("u", "s"), "t"))
+            .hint("Leading", "u", "s")
+            .hint("Parallel", "users", 2, "hard")
+            .hint("Parallel", "users", 0)
+            .hint("Parallel", "users", "2", "soft")
+            .hint("Rows", "u", "s", "+10")
+            .hint("Set", "enable_hashjoin", "off")
+            .build();
+
+        var result = validator.validate(query);
+
+        assertTrue(result.problems().isEmpty(), result.problems().toString());
+    }
+
+    @Test
+    void validate_reportsInvalidArgumentsForRecognizedHints() {
+        var validator = SchemaStatementValidator.of(SCHEMA, PostgresValidationDialect.of());
+        var query = select(col("id")).from(tbl("users"))
+            .hint("SeqScan")
+            .hint("IndexScan")
+            .hint("HashJoin", "u")
+            .hint("Leading", "u")
+            .hint("Leading", hintGroup("u", "s", "t"))
+            .hint("Leading", hintGroup("u", 1))
+            .hint("Parallel", "users", "?")
+            .hint("Parallel", "users", 2, "invalid")
+            .hint("Parallel", "users", 2, "hard", "extra")
+            .hint("Rows", "u", "s", "10")
+            .hint("Set", "enable_hashjoin")
+            .hint("SeqScan", "unquoted relation")
+            .hint(statementHint(id("SeqScan", QuoteStyle.DOUBLE_QUOTE), "users"))
+            .hint("Seq Scan", "users")
+            .build();
+
+        var result = validator.validate(query);
+
+        var hintProblems = result.problems().stream().filter(problem -> "select.hint".equals(problem.clausePath())).toList();
+        assertEquals(query.hints().size(), hintProblems.size(), result.problems().toString());
+    }
+
+    @Test
+    void validate_checksVersionCapabilitiesForHintComments() {
+        var query = select(col("id")).from(tbl("users")).hint("SeqScan", "users").build();
+        var old = SchemaStatementValidator.of(SCHEMA, PostgresValidationDialect.of(SqlDialectVersion.of(8, 4)));
+        assertTrue(hasUnsupportedFeature(old.validate(query).problems(), "select.hint"));
+
+        var context = new SchemaValidationContext(SCHEMA);
+        new PostgresStatementHintValidationRule().validate(query, context);
+        assertTrue(context.problems().isEmpty());
+    }
+
+    @Test
     void validate_reportsPostgresStatementHintsAsUnsupported() {
         var validator = SchemaStatementValidator.of(SCHEMA, PostgresValidationDialect.of(SqlDialectVersion.of(18, 0)));
         Query query = select(col("id"))
             .from(tbl("users"))
-            .hint("MAX_EXECUTION_TIME", 1000)
+            .hint("FutureHint", "users")
             .build();
 
         var result = validator.validate(query);

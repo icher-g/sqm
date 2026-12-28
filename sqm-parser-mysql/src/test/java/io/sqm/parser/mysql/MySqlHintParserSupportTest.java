@@ -3,15 +3,18 @@ package io.sqm.parser.mysql;
 import io.sqm.core.ExpressionHintArg;
 import io.sqm.core.IdentifierHintArg;
 import io.sqm.core.QualifiedNameHintArg;
+import io.sqm.core.Statement;
 import io.sqm.parser.mysql.spi.MySqlSpecs;
 import io.sqm.parser.spi.ParseContext;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
+import java.util.Objects;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class MySqlHintParserSupportTest {
 
@@ -64,6 +67,28 @@ class MySqlHintParserSupportTest {
             assertInstanceOf(ExpressionHintArg.class, hints.get(1).args().getFirst()).value()
                 .matchExpression().literal(l -> l.value()).orElseThrow(() -> new AssertionError("expected string literal"))
         );
+    }
+
+    @Test
+    void preservesNumbersBeyondTheLongRangeAndParsesCompoundExpressions() {
+        var ctx = ParseContext.of(new MySqlSpecs());
+        var hints = MySqlHintParserSupport.parseCommentHints("LimitHint(9223372036854775808, 1+2)", ctx);
+        var arguments = hints.getFirst().args();
+
+        assertEquals(new BigDecimal("9223372036854775808"),
+            assertInstanceOf(ExpressionHintArg.class, arguments.get(0)).value()
+                .matchExpression().literal(l -> l.value()).orElseThrow(() -> new Exception()));
+        assertTrue(assertInstanceOf(ExpressionHintArg.class, arguments.get(1)).value()
+            .<Boolean>matchExpression().arithmetic(a -> true).orElse(false));
+    }
+
+    @Test
+    void rejectsMissingTableIndexArgument() {
+        var ctx = ParseContext.of(new MySqlSpecs());
+        var result = ctx.parse(Statement.class, "SELECT * FROM orders USE INDEX ()");
+
+        assertTrue(result.isError());
+        assertTrue(Objects.requireNonNull(result.errorMessage()).contains("Expected hint argument"), result.errorMessage());
     }
 
     @Test

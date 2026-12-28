@@ -25,6 +25,23 @@ public interface Renderer<T extends Node> extends Handler<T> {
     void render(T node, RenderContext ctx, SqlWriter w);
 
     /**
+     * Renders items through their registered renderers with a separator between them.
+     *
+     * @param items the nodes to render
+     * @param separator separator text
+     * @param writer the SQL writer
+     */
+    default void renderItems(List<? extends Node> items, String separator, SqlWriter writer) {
+        var iterator = items.iterator();
+        while (iterator.hasNext()) {
+            writer.append(iterator.next());
+            if (iterator.hasNext()) {
+                writer.append(separator);
+            }
+        }
+    }
+
+    /**
      * Renders {@link AliasedTableRef} node that has an alias ana list of column aliases.
      *
      * @param node a node to render.

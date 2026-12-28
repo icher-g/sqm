@@ -1,6 +1,7 @@
 package io.sqm.core.match;
 
 import io.sqm.core.ExpressionHintArg;
+import io.sqm.core.GroupedHintArg;
 import io.sqm.core.HintArg;
 import io.sqm.core.IdentifierHintArg;
 import io.sqm.core.QualifiedNameHintArg;
@@ -48,4 +49,12 @@ public interface HintArgMatch<R> extends Match<HintArg, R> {
      * @return this matcher
      */
     HintArgMatch<R> expression(Function<ExpressionHintArg, R> function);
+
+    /**
+     * Matches a group of hint arguments.
+     *
+     * @param function function to apply to the group
+     * @return this matcher
+     */
+    HintArgMatch<R> grouped(Function<GroupedHintArg, R> function);
 }

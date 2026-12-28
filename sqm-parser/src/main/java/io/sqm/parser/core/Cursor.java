@@ -60,6 +60,19 @@ public final class Cursor {
     }
 
     /**
+     * Consumes an optimizer hint comment and opens a cursor over its whitespace-delimited arguments.
+     * Unquoted words, double-quoted words, and parentheses are recognized inside the comment.
+     *
+     * @return cursor over the hint comment body
+     * @throws ParserException when the comment token or body is malformed
+     */
+    public Cursor readHintCommentWords() {
+        int start = fullPos();
+        var comment = expect("Expected optimizer hint comment", TokenType.COMMENT_HINT);
+        return new Cursor(Lexer.lexHintWords(comment.lexeme(), start + 3));
+    }
+
+    /**
      * Gets a number of tokens.
      *
      * @return a number of tokens.
