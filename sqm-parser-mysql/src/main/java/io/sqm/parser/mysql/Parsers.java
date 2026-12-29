@@ -2,12 +2,14 @@ package io.sqm.parser.mysql;
 
 import io.sqm.parser.spi.ParsersRepository;
 
+import static io.sqm.parser.ansi.Parsers.ansiCopy;
+
 /**
  * Registry entry point for MySQL parser implementations.
  */
 public final class Parsers {
 
-    private static final ParsersRepository defaultRepository = registerDefaults(io.sqm.parser.ansi.Parsers.ansiCopy());
+    private static final ParsersRepository defaultRepository = registerDefaults(ansiCopy());
 
     private Parsers() {
     }

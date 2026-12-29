@@ -1,0 +1,174 @@
+package io.sqm.benchmarks;
+
+import io.sqm.core.Statement;
+import io.sqm.parser.ansi.AnsiSpecs;
+import io.sqm.parser.core.Lexer;
+import io.sqm.parser.core.Token;
+import io.sqm.parser.mysql.spi.MySqlSpecs;
+import io.sqm.parser.oracle.spi.OracleSpecs;
+import io.sqm.parser.postgresql.spi.PostgresSpecs;
+import io.sqm.parser.spi.ParseContext;
+import io.sqm.parser.spi.ParseResult;
+import io.sqm.parser.sqlserver.spi.SqlServerSpecs;
+import io.sqm.render.SqlText;
+import io.sqm.render.ansi.spi.AnsiDialect;
+import io.sqm.render.mysql.spi.MySqlDialect;
+import io.sqm.render.oracle.spi.OracleDialect;
+import io.sqm.render.postgresql.spi.PostgresDialect;
+import io.sqm.render.spi.RenderContext;
+import io.sqm.render.sqlserver.spi.SqlServerDialect;
+import org.openjdk.jmh.annotations.Benchmark;
+import org.openjdk.jmh.annotations.BenchmarkMode;
+import org.openjdk.jmh.annotations.Fork;
+import org.openjdk.jmh.annotations.Measurement;
+import org.openjdk.jmh.annotations.Mode;
+import org.openjdk.jmh.annotations.OutputTimeUnit;
+import org.openjdk.jmh.annotations.Param;
+import org.openjdk.jmh.annotations.Scope;
+import org.openjdk.jmh.annotations.Setup;
+import org.openjdk.jmh.annotations.State;
+import org.openjdk.jmh.annotations.Threads;
+import org.openjdk.jmh.annotations.Warmup;
+
+import java.util.List;
+import java.util.concurrent.TimeUnit;
+
+/**
+ * Measures steady-state SQL tokenization, parsing, and rendering.
+ */
+@State(Scope.Thread)
+@BenchmarkMode(Mode.AverageTime)
+@OutputTimeUnit(TimeUnit.MICROSECONDS)
+@Threads(1)
+@Fork(2)
+@Warmup(iterations = 4, time = 1)
+@Measurement(iterations = 5, time = 1)
+public class SqlBenchmark {
+
+    /**
+     * Dialect used by the parser and renderer.
+     */
+    public enum Dialect {
+        /** ANSI. */
+        ANSI,
+        /** PostgreSQL. */
+        POSTGRESQL,
+        /** MySQL. */
+        MYSQL,
+        /** SQL Server. */
+        SQLSERVER,
+        /** Oracle. */
+        ORACLE
+    }
+
+    /**
+     * SQL workloads shared by every dialect.
+     */
+    public enum Workload {
+        /** A small query with a simple filter. */
+        SIMPLE("SELECT id, name FROM users WHERE id = 42"),
+        /** A join, grouped aggregate, and compound filter. */
+        JOIN_AGGREGATE("""
+            SELECT u.region, COUNT(*) AS order_count, SUM(o.total) AS revenue
+            FROM users u JOIN orders o ON o.user_id = u.id
+            WHERE (o.total >= 100 OR u.region = 'west') AND o.status IN ('paid', 'shipped')
+            GROUP BY u.region
+            HAVING COUNT(*) > 5
+            ORDER BY revenue DESC
+            """),
+        /** A CTE with a partitioned window function. */
+        CTE_WINDOW("""
+            WITH ranked AS (
+                SELECT o.user_id, o.total,
+                       ROW_NUMBER() OVER (PARTITION BY o.user_id ORDER BY o.total DESC) AS row_num
+                FROM orders o
+            )
+            SELECT user_id, total FROM ranked WHERE row_num <= 3
+            """),
+        /** An update with arithmetic, strings, and a compound filter. */
+        UPDATE("""
+            UPDATE orders SET total = total + 10, status = 'review'
+            WHERE status = 'pending' AND (total < 100 OR user_id IN (10, 20, 30))
+            """);
+
+        private final String sql;
+
+        Workload(String sql) {
+            this.sql = sql;
+        }
+    }
+
+    /** Dialect parameter. */
+    @Param
+    public Dialect dialect;
+
+    /** Workload parameter. */
+    @Param
+    public Workload workload;
+
+    private ParseContext parser;
+    private RenderContext renderer;
+    private Statement model;
+
+    /**
+     * Constructs a benchmark state for one worker thread.
+     */
+    public SqlBenchmark() {
+    }
+
+    /**
+     * Creates reusable contexts and parses the fixed input once for the render benchmark.
+     */
+    @Setup
+    public void setUp() {
+        parser = ParseContext.of(switch (dialect) {
+            case ANSI -> new AnsiSpecs();
+            case POSTGRESQL -> new PostgresSpecs();
+            case MYSQL -> new MySqlSpecs();
+            case SQLSERVER -> new SqlServerSpecs();
+            case ORACLE -> new OracleSpecs();
+        });
+        renderer = RenderContext.of(switch (dialect) {
+            case ANSI -> new AnsiDialect();
+            case POSTGRESQL -> new PostgresDialect();
+            case MYSQL -> new MySqlDialect();
+            case SQLSERVER -> new SqlServerDialect();
+            case ORACLE -> new OracleDialect();
+        });
+        var parsed = parse();
+        if (parsed.isError()) {
+            throw new IllegalStateException(dialect + "/" + workload + ": " + parsed.errorMessage());
+        }
+        model = parsed.value();
+    }
+
+    /**
+     * Tokenizes the input SQL with the same quoting rules as the full parser.
+     *
+     * @return the tokens, including the end-of-input token
+     */
+    @Benchmark
+    public List<Token> lex() {
+        return Lexer.lexAll(workload.sql, parser.identifierQuoting());
+    }
+
+    /**
+     * Parses SQL to a statement using the top-level public API, including tokenization.
+     *
+     * @return the parse result
+     */
+    @Benchmark
+    public ParseResult<? extends Statement> parse() {
+        return parser.parse(Statement.class, workload.sql);
+    }
+
+    /**
+     * Renders a prebuilt statement with the dialect's default inline options.
+     *
+     * @return the rendered SQL text
+     */
+    @Benchmark
+    public SqlText render() {
+        return renderer.render(model);
+    }
+}

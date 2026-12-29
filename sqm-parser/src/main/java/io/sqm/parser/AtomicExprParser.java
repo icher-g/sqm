@@ -6,6 +6,9 @@ import io.sqm.parser.spi.MatchResult;
 import io.sqm.parser.spi.ParseContext;
 import io.sqm.parser.spi.ParseResult;
 
+import java.util.List;
+import java.util.stream.Stream;
+
 import static io.sqm.parser.core.OperatorTokens.isMinus;
 import static io.sqm.parser.spi.ParseResult.error;
 
@@ -48,10 +51,33 @@ import static io.sqm.parser.spi.ParseResult.error;
  */
 public class AtomicExprParser {
 
+    private static final List<Class<? extends Expression>> PREFIX_TYPES = List.of(
+        CaseExpr.class, CastExpr.class, ArrayExpr.class, SequenceValueExpr.class, PriorExpr.class
+    );
+    private static final List<Class<? extends Expression>> PATTERN_TYPES = List.of(
+        PatternEvaluationExpr.class, ClassifierExpr.class, MatchNumberExpr.class, PatternNavigationExpr.class, PatternColumnExpr.class
+    );
+    private static final List<Class<? extends Expression>> OTHER_TYPES = List.of(
+        FunctionExpr.class, AnonymousParamExpr.class, NamedParamExpr.class, OrdinalParamExpr.class, QueryExpr.class, RowExpr.class
+    );
+    private static final List<Class<? extends Expression>> DEFAULT_TYPES = Stream.concat(PREFIX_TYPES.stream(), OTHER_TYPES.stream()).toList();
+    private static final List<Class<? extends Expression>> TYPES_IN_PATTERN_SCOPE = Stream.of(PREFIX_TYPES, PATTERN_TYPES, OTHER_TYPES).flatMap(List::stream).toList();
+
     /**
      * Creates an atomic-expression parser.
      */
     public AtomicExprParser() {
+    }
+
+    /**
+     * Returns the unfiltered candidates for the current scope.
+     * Column-like expressions and literals are dispatched separately.
+     *
+     * @param patternScope whether pattern-specific expressions are available
+     * @return candidate types in grammar precedence order
+     */
+    public static List<Class<? extends Expression>> defaultAtomicTypes(boolean patternScope) {
+        return patternScope ? TYPES_IN_PATTERN_SCOPE : DEFAULT_TYPES;
     }
 
     private static boolean isUnaryOperator(Token t) {
@@ -104,75 +130,14 @@ public class AtomicExprParser {
             return grouped;
         }
 
-        MatchResult<? extends Expression> matched = ctx.parseIfMatch(CaseExpr.class, cur);
-        if (matched.match()) {
-            return matched.result();
+        for (Class<? extends Expression> candidate : ctx.atomicTypes(cur.peek().type())) {
+            var matched = ctx.parseIfMatch(candidate, cur);
+            if (matched.match()) {
+                return matched.result();
+            }
         }
 
-        matched = ctx.parseIfMatch(CastExpr.class, cur);
-        if (matched.match()) {
-            return matched.result();
-        }
-
-        matched = ctx.parseIfMatch(ArrayExpr.class, cur);
-        if (matched.match()) {
-            return matched.result();
-        }
-
-        matched = ctx.parseIfMatch(SequenceValueExpr.class, cur);
-        if (matched.match()) {
-            return matched.result();
-        }
-
-        matched = ctx.parseIfMatch(PriorExpr.class, cur);
-        if (matched.match()) {
-            return matched.result();
-        }
-
-        if (inPatternExpressionScope(ctx)) {
-            matched = ctx.parseIfMatch(PatternEvaluationExpr.class, cur);
-            if (matched.match()) return matched.result();
-            matched = ctx.parseIfMatch(ClassifierExpr.class, cur);
-            if (matched.match()) return matched.result();
-            matched = ctx.parseIfMatch(MatchNumberExpr.class, cur);
-            if (matched.match()) return matched.result();
-            matched = ctx.parseIfMatch(PatternNavigationExpr.class, cur);
-            if (matched.match()) return matched.result();
-            matched = ctx.parseIfMatch(PatternColumnExpr.class, cur);
-            if (matched.match()) return matched.result();
-        }
-
-        matched = ctx.parseIfMatch(FunctionExpr.class, cur);
-        if (matched.match()) {
-            return matched.result();
-        }
-
-        matched = ctx.parseIfMatch(AnonymousParamExpr.class, cur);
-        if (matched.match()) {
-            return matched.result();
-        }
-
-        matched = ctx.parseIfMatch(NamedParamExpr.class, cur);
-        if (matched.match()) {
-            return matched.result();
-        }
-
-        matched = ctx.parseIfMatch(OrdinalParamExpr.class, cur);
-        if (matched.match()) {
-            return matched.result();
-        }
-
-        matched = ctx.parseIfMatch(QueryExpr.class, cur);
-        if (matched.match()) {
-            return matched.result();
-        }
-
-        matched = ctx.parseIfMatch(RowExpr.class, cur);
-        if (matched.match()) {
-            return matched.result();
-        }
-
-        matched = parseColumnLikeExpression(cur, ctx);
+        var matched = parseColumnLikeExpression(cur, ctx);
         if (matched.match()) {
             return matched.result();
         }
@@ -193,13 +158,6 @@ public class AtomicExprParser {
      */
     protected MatchResult<? extends Expression> parseDialectExpression(Cursor cur, ParseContext ctx) {
         return MatchResult.notMatched();
-    }
-
-    private static boolean inPatternExpressionScope(ParseContext ctx) {
-        return ctx.callstack().contains(PatternMeasure.class)
-            || ctx.callstack().contains(PatternDefinition.class)
-            || ctx.callstack().contains(PatternNavigationExpr.class)
-            || ctx.callstack().contains(PatternEvaluationExpr.class);
     }
 
     /**

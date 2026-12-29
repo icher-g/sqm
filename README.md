@@ -210,7 +210,8 @@ mvn -B verify
 ```
 
 [Development setup and test suites](wiki-src/Development-and-Testing.md) ·
-[Live PostgreSQL, MySQL, SQL Server, and Oracle tests](wiki-src/Integration-Testing-with-Docker.md)
+[Live PostgreSQL, MySQL, SQL Server, and Oracle tests](wiki-src/Integration-Testing-with-Docker.md) ·
+[Parser and renderer benchmarks](sqm-benchmarks/README.md)
 
 ## Architecture and reference
 

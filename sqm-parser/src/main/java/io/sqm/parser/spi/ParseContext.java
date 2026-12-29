@@ -1,7 +1,6 @@
 package io.sqm.parser.spi;
 
-import io.sqm.core.Node;
-import io.sqm.core.Statement;
+import io.sqm.core.*;
 import io.sqm.core.dialect.DialectCapabilities;
 import io.sqm.parser.DefaultParseContext;
 import io.sqm.parser.core.Cursor;
@@ -42,6 +41,37 @@ public interface ParseContext {
      * @return the parser repository
      */
     ParsersRepository parsers();
+
+    /**
+     * Returns the shared atomic candidates in grammar precedence order.
+     * The default passes the next token and current scope to
+     * {@link ParsersRepository#atomicTypes(TokenType, boolean)}.
+     *
+     * @param token the next token type
+     * @return eligible shared atomic parser target types
+     */
+    default List<Class<? extends Expression>> atomicTypes(TokenType token) {
+        return parsers().atomicTypes(token, inPatternExpressionScope());
+    }
+
+    private boolean inPatternExpressionScope() {
+        var stack = callstack();
+        return stack.contains(PatternMeasure.class)
+            || stack.contains(PatternDefinition.class)
+            || stack.contains(PatternNavigationExpr.class)
+            || stack.contains(PatternEvaluationExpr.class);
+    }
+
+    /**
+     * Returns the postfix targets to probe, in dispatch order. The default delegates to
+     * {@link ParsersRepository#postfixTypes(TokenType)}.
+     *
+     * @param token the next token type
+     * @return postfix parser target types to probe
+     */
+    default List<Class<? extends Expression>> postfixTypes(TokenType token) {
+        return parsers().postfixTypes(token);
+    }
 
     /**
      * Returns the {@link Lookups} implementation used for grammar-specific
@@ -124,11 +154,11 @@ public interface ParseContext {
     /**
      * Low-level entry point for parsing using a resolved {@link Parser}.
      * Handles call-stack management and finalization.
-        *
-        * @param parser resolved parser implementation
-        * @param spec textual specification to parse
-        * @param <T> node type
-        * @return parsing result
+     *
+     * @param parser resolved parser implementation
+     * @param spec   textual specification to parse
+     * @param <T>    node type
+     * @return parsing result
      */
     default <T extends Node> ParseResult<? extends T> parse(Parser<T> parser, String spec) {
         Objects.requireNonNull(spec, "spec cannot be null.");
@@ -169,9 +199,9 @@ public interface ParseContext {
     /**
      * Parses a list using the registered parser for its element type.
      *
-     * @param <T> element type
+     * @param <T>         element type
      * @param elementType the type used to register the list parser
-     * @param cursor cursor positioned at the start of the list
+     * @param cursor      cursor positioned at the start of the list
      * @return the parsed elements or a parse error
      */
     default <T extends Node> ParseResult<? extends List<T>> parseList(Class<T> elementType, Cursor cursor) {
@@ -193,11 +223,11 @@ public interface ParseContext {
     /**
      * Low-level entry point for parsing using a resolved {@link Parser}.
      * Handles call-stack management and finalization.
-        *
-        * @param parser resolved parser implementation
-        * @param cur cursor positioned at the current parse location
-        * @param <T> node type
-        * @return parsing result
+     *
+     * @param parser resolved parser implementation
+     * @param cur    cursor positioned at the current parse location
+     * @param <T>    node type
+     * @return parsing result
      */
     default <T extends Node> ParseResult<? extends T> parse(Parser<T> parser, Cursor cur) {
         ParseResult<? extends T> result;
@@ -275,6 +305,18 @@ public interface ParseContext {
      *         and wrap the result in a {@link MatchResult#matched(ParseResult)}.</li>
      * </ol>
      *
+     * <p>For custom syntax, prefer registering a matchable parser. An override
+     * should delegate unhandled cases to the default implementation. Keep the
+     * cursor at its original position on a miss, keep the target type on the
+     * call stack during matching and parsing, and pop it in a {@code finally}
+     * block. Return a matched error if parsing fails after a match. Finalize
+     * successful results with {@link #finalize(Cursor, ParseResult)} after
+     * popping the frame.</p>
+     *
+     * <p>If an override accepts additional leading tokens for an atomic type,
+     * update its repository hints or override {@link #atomicTypes(TokenType)}
+     * so those tokens still select the type.</p>
+     *
      * @param type the node type to attempt matching
      * @param cur  the current cursor
      * @param <T>  node type
@@ -329,6 +371,11 @@ public interface ParseContext {
      * <p>Any parsing error thrown by the underlying parser is converted into a
      * matched error result.</p>
      *
+     * <p>Overrides follow the cursor, call stack, and result rules in
+     * {@link #parseIfMatch(Class, Cursor)}. If an override accepts additional
+     * leading tokens for a postfix type, update its repository hints or
+     * override {@link #postfixTypes(TokenType)} so those tokens select the type.</p>
+     *
      * @param type the node type to be parsed
      * @param lhs  the already-parsed left-hand side node
      * @param cur  the cursor positioned at the potential infix operator
@@ -374,7 +421,7 @@ public interface ParseContext {
      *
      * @param cur a cursor
      * @param pr  a parsing result
-        * @param <T> parsed node type
+     * @param <T> parsed node type
      * @return the finalized parsing result
      */
     default <T> ParseResult<? extends T> finalize(Cursor cur, ParseResult<? extends T> pr) {

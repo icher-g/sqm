@@ -635,6 +635,12 @@
             </modules>
         </profile>
         <profile>
+            <id>benchmarks</id>
+            <modules>
+                <module>sqm-benchmarks</module>
+            </modules>
+        </profile>
+        <profile>
             <id>central-release</id>
             <properties>
                 <central.skipUpload>false</central.skipUpload>

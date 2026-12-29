@@ -4,6 +4,7 @@ import io.sqm.core.ColumnExpr;
 import io.sqm.core.Expression;
 import io.sqm.core.Node;
 import io.sqm.parser.core.Cursor;
+import io.sqm.parser.core.TokenType;
 import io.sqm.parser.spi.*;
 import org.junit.jupiter.api.Test;
 
@@ -50,6 +51,25 @@ class DefaultParsersRepositoryTest {
         
         Parser<Expression> retrieved = repository.get(Expression.class);
         assertSame(parser, retrieved);
+    }
+
+    @Test
+    void rejectsAPostfixParserWithoutMatchingAndLeftOperandSupport() {
+        var repository = new DefaultParsersRepository();
+        var parser = new TestParser();
+        repository.register(parser);
+
+        assertThrows(IllegalArgumentException.class, () -> repository.registerPostfixHints(Expression.class, TokenType.IDENT));
+        assertTrue(repository.postfixTypes(TokenType.IDENT).isEmpty());
+        assertSame(parser, repository.get(Expression.class));
+    }
+
+    @Test
+    void rejectsPostfixDispatchForAnUnregisteredType() {
+        var repository = new DefaultParsersRepository();
+
+        assertThrows(IllegalArgumentException.class, () -> repository.registerPostfixHints(Expression.class));
+        assertTrue(repository.postfixTypes(TokenType.IDENT).isEmpty());
     }
 
     @Test

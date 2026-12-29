@@ -1,7 +1,25 @@
 package io.sqm.parser.ansi;
 
+import io.sqm.core.*;
 import io.sqm.parser.*;
 import io.sqm.parser.spi.ParsersRepository;
+
+import static io.sqm.parser.core.TokenType.ARRAY;
+import static io.sqm.parser.core.TokenType.CASE;
+import static io.sqm.parser.core.TokenType.CAST;
+import static io.sqm.parser.core.TokenType.COLLATE;
+import static io.sqm.parser.core.TokenType.COLON;
+import static io.sqm.parser.core.TokenType.DOLLAR;
+import static io.sqm.parser.core.TokenType.FINAL;
+import static io.sqm.parser.core.TokenType.FIRST;
+import static io.sqm.parser.core.TokenType.IDENT;
+import static io.sqm.parser.core.TokenType.LAST;
+import static io.sqm.parser.core.TokenType.LBRACKET;
+import static io.sqm.parser.core.TokenType.LPAREN;
+import static io.sqm.parser.core.TokenType.NEXT;
+import static io.sqm.parser.core.TokenType.PRIOR;
+import static io.sqm.parser.core.TokenType.QMARK;
+import static io.sqm.parser.core.TokenType.RUNNING;
 
 /**
  * Entry point for ANSI parser registrations.
@@ -209,6 +227,8 @@ public final class Parsers {
             .register(new BinaryOperatorExprParser())
             .register(new UnaryOperatorExprParser())
             .register(new CastExprParser())
+            .register(new ArraySubscriptExprParser(atomicExprParser))
+            .register(new ArraySliceExprParser(atomicExprParser))
             .register(new CollateExprParser(atomicExprParser))
             .register(new AtTimeZoneExprParser(atomicExprParser))
             .register(new TypeNameParser())
@@ -218,10 +238,29 @@ public final class Parsers {
             .register(new FunctionTableParser())
             .register(new JsonTableParser())
             .register(new LockingClauseParser())
-            .register(new ArraySubscriptExprParser(atomicExprParser))
-            .register(new ArraySliceExprParser(atomicExprParser))
             .register(new DistinctSpecParser())
-            .register(new PowerArithmeticExprParser(postfixExprParser));
+            .register(new PowerArithmeticExprParser(postfixExprParser))
+            .registerPostfixHints(CastExpr.class, CAST)
+            .registerPostfixHints(ArraySubscriptExpr.class, LBRACKET)
+            .registerPostfixHints(ArraySliceExpr.class, LBRACKET)
+            .registerPostfixHints(CollateExpr.class, COLLATE)
+            .registerPostfixHints(AtTimeZoneExpr.class, IDENT)
+            .registerAtomicHints(CaseExpr.class, CASE)
+            .registerAtomicHints(CastExpr.class, CAST)
+            .registerAtomicHints(ArrayExpr.class, ARRAY)
+            .registerAtomicHints(SequenceValueExpr.class, NEXT)
+            .registerAtomicHints(PriorExpr.class, PRIOR)
+            .registerAtomicHints(FunctionExpr.class, IDENT)
+            .registerAtomicHints(AnonymousParamExpr.class, QMARK)
+            .registerAtomicHints(NamedParamExpr.class, COLON)
+            .registerAtomicHints(OrdinalParamExpr.class, DOLLAR)
+            .registerAtomicHints(QueryExpr.class, LPAREN)
+            .registerAtomicHints(RowExpr.class, LPAREN)
+            .registerAtomicHints(PatternEvaluationExpr.class, RUNNING, FINAL)
+            .registerAtomicHints(ClassifierExpr.class, IDENT)
+            .registerAtomicHints(MatchNumberExpr.class, IDENT)
+            .registerAtomicHints(PatternNavigationExpr.class, IDENT, FIRST, LAST, NEXT)
+            .registerAtomicHints(PatternColumnExpr.class, IDENT);
     }
 }
 

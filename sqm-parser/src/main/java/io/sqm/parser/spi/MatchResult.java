@@ -47,6 +47,8 @@ package io.sqm.parser.spi;
  */
 public record MatchResult<T>(boolean match, ParseResult<T> result) {
 
+    private static final MatchResult<?> NO_MATCH = new MatchResult<>(false, null);
+
     /**
      * Creates a {@code MatchResult} indicating that the parser matched
      * the current input and that the provided {@link ParseResult} should
@@ -65,7 +67,7 @@ public record MatchResult<T>(boolean match, ParseResult<T> result) {
     }
 
     /**
-     * Creates a {@code MatchResult} indicating that the parser does not
+     * Returns the shared {@code MatchResult} indicating that the parser does not
      * match the input at the current cursor position.
      *
      * <p>This signals that the parser should be skipped and that another
@@ -75,8 +77,10 @@ public record MatchResult<T>(boolean match, ParseResult<T> result) {
      * @param <T> the node type associated with the parser
      * @return a {@code MatchResult} representing a non-match
      */
+    @SuppressWarnings("unchecked")
     public static <T> MatchResult<T> notMatched() {
-        return new MatchResult<>(false, null);
+        // The shared result carries no value of T.
+        return (MatchResult<T>) NO_MATCH;
     }
 }
 
