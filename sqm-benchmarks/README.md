@@ -2,7 +2,7 @@
 
 Run from the repository root with Java 21 and Maven. The benchmark module is
 enabled through the `benchmarks` Maven profile. Its fixture test exercises
-all 20 dialect/workload pairs.
+all 35 dialect/workload pairs.
 
 [Detailed parser performance report](../docs/reports/SQM_PARSER_PERFORMANCE.md)
 
@@ -12,8 +12,10 @@ java -jar sqm-benchmarks/target/benchmarks.jar -l
 ```
 
 The suite uses ANSI, PostgreSQL, MySQL, SQL Server, and Oracle. Each uses the
-same SQL for a small SELECT, a join with aggregation, a CTE with a window
-function, and an UPDATE with a compound filter. The three benchmarks measure
+same seven statements. The original four cover a small SELECT, a join with
+aggregation, a CTE with a window function, and an UPDATE with a compound
+filter. Three larger SELECTs cover multi-CTE reporting, correlated and nested
+subqueries, and a three-branch `UNION ALL` report. The three benchmarks measure
 tokenization, the public parser from SQL to a statement (including tokenization),
 and the public renderer from a prebuilt statement to SQL with inline literals.
 Each worker reuses its own contexts. Setup and model creation for rendering
@@ -58,7 +60,7 @@ The figures apply to the selected statements. Startup, invalid SQL,
 dialect-specific syntax, bind-mode rendering, and database execution are
 outside this suite.
 
-## Hotspots in the ANSI join and aggregate query
+## Original hotspots in the ANSI join and aggregate query
 
 The JFR recordings have 418 parser execution samples and 816 renderer
 execution samples from the timed workers. Percentages below are the share of
@@ -90,7 +92,7 @@ samples whose stack contains the named method. Nested methods can share samples.
   the remaining cost.
   [ANSI identifier quoter](../sqm-render-ansi/src/main/java/io/sqm/render/ansi/spi/AnsiIdentifierQuoter.java)
 
-## Local baseline
+## Original local baseline
 
 Windows 11, Intel Core i7-8565U, Temurin 21.0.10 with a 512 MiB G1 heap,
 one worker, and SQM revision `9a01a1c0`. JMH used two forks, four one-second
@@ -120,7 +122,7 @@ select `-p dialect=POSTGRESQL,MYSQL,SQLSERVER,ORACLE -p workload=JOIN_AGGREGATE`
 ## Optimization experiments
 
 Two isolated classpath variants each changed one class. For each variant,
-all 20 fixtures produced the same statement types and rendered SQL as the
+all 20 original fixtures produced the same statement types and rendered SQL as the
 control. The timed comparison used the ANSI join with two forks, five
 one-second warmup iterations, and five half-second measurement iterations
 per fork. Each row uses its own control from this comparison.

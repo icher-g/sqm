@@ -89,6 +89,93 @@ public class SqlBenchmark {
         UPDATE("""
             UPDATE orders SET total = total + 10, status = 'review'
             WHERE status = 'pending' AND (total < 100 OR user_id IN (10, 20, 30))
+            """),
+        /** A customer revenue report with three CTEs, joins, aggregation, and window functions. */
+        MULTI_CTE_REPORT("""
+            WITH line_totals AS (
+                SELECT oi.order_id, SUM(oi.quantity * oi.unit_price) AS gross_total,
+                       SUM(CASE WHEN oi.discount > 0 THEN oi.quantity * oi.discount ELSE 0 END) AS discount_total
+                FROM order_items oi
+                GROUP BY oi.order_id
+            ), customer_totals AS (
+                SELECT c.customer_id, c.region_id, COUNT(o.order_id) AS order_count,
+                       SUM(lt.gross_total - lt.discount_total) AS net_total
+                FROM customers c
+                JOIN orders o ON o.customer_id = c.customer_id
+                JOIN line_totals lt ON lt.order_id = o.order_id
+                WHERE o.status IN ('paid', 'shipped') AND o.order_year >= 2025
+                GROUP BY c.customer_id, c.region_id
+                HAVING SUM(lt.gross_total - lt.discount_total) > 100
+            ), ranked_customers AS (
+                SELECT ct.customer_id, ct.region_id, ct.order_count, ct.net_total,
+                       DENSE_RANK() OVER (PARTITION BY ct.region_id ORDER BY ct.net_total DESC) AS rank_no,
+                       SUM(ct.net_total) OVER (PARTITION BY ct.region_id) AS region_total
+                FROM customer_totals ct
+            )
+            SELECT r.region_name, rc.customer_id, rc.order_count, rc.net_total,
+                   CASE WHEN rc.region_total = 0 THEN 0 ELSE rc.net_total / rc.region_total END AS revenue_share
+            FROM ranked_customers rc
+            JOIN regions r ON r.region_id = rc.region_id
+            WHERE rc.rank_no <= 10
+            ORDER BY r.region_name, rc.rank_no, rc.customer_id
+            """),
+        /** Customer eligibility with scalar, correlated, and nested subqueries. */
+        CORRELATED_SUBQUERIES("""
+            SELECT c.customer_id, c.account_name,
+                   (SELECT MAX(i.amount)
+                    FROM invoices i
+                    WHERE i.customer_id = c.customer_id AND i.status = 'paid') AS largest_invoice
+            FROM customers c
+            WHERE (c.status = 'active' OR c.tier IN ('gold', 'silver'))
+              AND EXISTS (
+                  SELECT 1
+                  FROM orders o JOIN order_items oi ON oi.order_id = o.order_id
+                  WHERE o.customer_id = c.customer_id AND o.status IN ('paid', 'shipped')
+                    AND oi.unit_price * oi.quantity > 200
+                    AND NOT EXISTS (
+                        SELECT 1 FROM refunds rf
+                        WHERE rf.order_id = o.order_id AND rf.status = 'completed'
+                    )
+              )
+              AND c.customer_id IN (
+                  SELECT a.customer_id FROM accounts a
+                  WHERE a.balance > 0 OR a.credit_limit >= 5000
+              )
+              AND NOT EXISTS (
+                  SELECT 1 FROM account_holds h
+                  WHERE h.customer_id = c.customer_id AND h.released_at IS NULL
+              )
+            ORDER BY largest_invoice DESC, c.customer_id
+            """),
+        /** A payment reconciliation report with three UNION ALL branches, casts, and conditional aggregation. */
+        UNION_REPORT("""
+            WITH activity AS (
+                SELECT cp.customer_id, CAST(cp.amount AS DECIMAL(18, 2)) AS net_amount, 'card' AS channel
+                FROM card_payments cp
+                JOIN merchant_accounts ma ON ma.merchant_id = cp.merchant_id
+                WHERE cp.status = 'settled' AND ma.active_flag = 1
+                UNION ALL
+                SELECT bp.customer_id, CAST(bp.amount AS DECIMAL(18, 2)), 'bank'
+                FROM bank_payments bp
+                WHERE bp.status = 'settled' AND (bp.retry_count = 0 OR bp.verified_flag = 1)
+                UNION ALL
+                SELECT rf.customer_id, CAST(-rf.amount AS DECIMAL(18, 2)), 'refund'
+                FROM refunds rf
+                JOIN orders o ON o.order_id = rf.order_id
+                WHERE rf.status = 'completed' AND o.order_year >= 2025
+            ), totals AS (
+                SELECT a.customer_id, COUNT(*) AS event_count,
+                       SUM(a.net_amount) AS net_total,
+                       SUM(CASE WHEN a.channel = 'refund' THEN a.net_amount ELSE 0 END) AS refund_total
+                FROM activity a
+                GROUP BY a.customer_id
+            )
+            SELECT c.customer_id, c.account_name, COALESCE(t.event_count, 0) AS event_count,
+                   COALESCE(t.net_total, 0) AS net_total, COALESCE(t.refund_total, 0) AS refund_total
+            FROM customers c
+            LEFT JOIN totals t ON t.customer_id = c.customer_id
+            WHERE (t.event_count >= 2 OR c.tier = 'gold') AND c.status = 'active'
+            ORDER BY net_total DESC, c.customer_id
             """);
 
         private final String sql;
