@@ -7,9 +7,12 @@
 - MySQL registers a `ListRenderer<StatementHint>` for grouped optimizer hint comments.
 - All built-in rendering dialects accept renderer overrides through their constructors and repository factories.
 - PostgreSQL `SELECT` queries retain and render `pg_hint_plan` optimizer hints ([#521](https://github.com/icher-g/sqm/issues/521)).
+- Added JMH benchmarks for SQL tokenization, parsing, and rendering across 35 cases in ANSI, PostgreSQL, MySQL, SQL Server, and Oracle. [Current parser and renderer throughput](docs/reports/SQM_THROUGHPUT.md)
 
 ### Changed
 - Future Maven Central releases generate only required MD5/SHA-1 checksums and exclude the standalone playground REST application to reduce publishing file count and size. The reusable playground API remains published.
+- Reduced parser work by filtering atomic and postfix expression candidates by token, reusing unsuccessful match results, and reducing registry lookups for lists and optional table transforms.
+- Reduced renderer work by scanning simple identifiers directly, caching node interfaces by implementation class, and pre-sizing SQL output buffers.
 
 ### Fixed
 - Recursive transformations preserve table aliases and derived column aliases when rebuilding subquery and `VALUES` tables ([#524](https://github.com/icher-g/sqm/issues/524)).
