@@ -10,6 +10,30 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class IdentifierQuoterDefaultsTest {
 
     @Test
+    void simpleAsciiIdentifierAcceptsLettersUnderscoresAndTrailingDigits() {
+        assertTrue(IdentifierQuoter.isSimpleAsciiIdentifier("_"));
+        assertTrue(IdentifierQuoter.isSimpleAsciiIdentifier("AZaz_09"));
+        assertTrue(IdentifierQuoter.isSimpleAsciiIdentifier("_2Name"));
+    }
+
+    @Test
+    void simpleAsciiIdentifierRejectsOtherCharactersAndMissingNames() {
+        assertFalse(IdentifierQuoter.isSimpleAsciiIdentifier(null));
+        assertFalse(IdentifierQuoter.isSimpleAsciiIdentifier(""));
+        assertFalse(IdentifierQuoter.isSimpleAsciiIdentifier("0name"));
+        assertFalse(IdentifierQuoter.isSimpleAsciiIdentifier("name/"));
+        assertFalse(IdentifierQuoter.isSimpleAsciiIdentifier("name:"));
+        assertFalse(IdentifierQuoter.isSimpleAsciiIdentifier("@name"));
+        assertFalse(IdentifierQuoter.isSimpleAsciiIdentifier("name["));
+        assertFalse(IdentifierQuoter.isSimpleAsciiIdentifier("`name"));
+        assertFalse(IdentifierQuoter.isSimpleAsciiIdentifier("name{"));
+        assertFalse(IdentifierQuoter.isSimpleAsciiIdentifier("a\n"));
+        assertFalse(IdentifierQuoter.isSimpleAsciiIdentifier("\u00E9_name"));
+        assertFalse(IdentifierQuoter.isSimpleAsciiIdentifier("a\u0661"));
+        assertFalse(IdentifierQuoter.isSimpleAsciiIdentifier("a\uD83D\uDE00"));
+    }
+
+    @Test
     void defaultQuoteWithQuoteStyleDelegatesAsDocumented() {
         var q = new StubQuoter();
 

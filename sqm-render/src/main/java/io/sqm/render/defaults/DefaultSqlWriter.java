@@ -13,7 +13,9 @@ import java.util.List;
  */
 public class DefaultSqlWriter implements SqlWriter {
 
-    private final StringBuilder sb = new StringBuilder();
+    private static final int INITIAL_SQL_CAPACITY = 70;
+
+    private final StringBuilder sb = new StringBuilder(INITIAL_SQL_CAPACITY);
     private final RenderContext ctx;
     private final int indentSize;
     private int singleLine = 0;

@@ -6,15 +6,11 @@ import io.sqm.render.spi.IdentifierQuoter;
 
 import java.util.HashSet;
 import java.util.Set;
-import java.util.regex.Pattern;
 
 /**
  * PostgreSQL identifier quoting rules.
  */
 public class PostgresIdentifierQuoter implements IdentifierQuoter {
-    // Unquoted identifiers must be simple and not reserved:
-    private static final Pattern SIMPLE = Pattern.compile("[A-Za-z_][A-Za-z0-9_]*");
-
     // A pragmatic, compact reserved set (extend if you wish). Dialect owns the knowledge.
     private static final Set<String> RESERVED;
 
@@ -120,10 +116,7 @@ public class PostgresIdentifierQuoter implements IdentifierQuoter {
      */
     @Override
     public boolean needsQuoting(String identifier) {
-        if (identifier == null || identifier.isEmpty()) return true;
-        if (!SIMPLE.matcher(identifier).matches()) return true;
-        // ANSI folds unquoted identifiers; keep rule simple: quote reserved words.
-        return RESERVED.contains(identifier.toUpperCase());
+        return !IdentifierQuoter.isSimpleAsciiIdentifier(identifier) || RESERVED.contains(identifier.toUpperCase());
     }
 
     /**

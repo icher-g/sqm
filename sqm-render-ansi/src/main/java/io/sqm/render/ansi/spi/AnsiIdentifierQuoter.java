@@ -4,7 +4,6 @@ import io.sqm.core.QuoteStyle;
 import io.sqm.render.spi.IdentifierQuoter;
 
 import java.util.Set;
-import java.util.regex.Pattern;
 
 /**
  * ANSI identifier quoting rules.
@@ -19,9 +18,6 @@ public class AnsiIdentifierQuoter implements IdentifierQuoter {
         "TRUE", "FALSE", "IN", "IS", "LIKE", "BETWEEN", "EXISTS", "ALL", "ANY", "UNION", "INTERSECT", "EXCEPT", "DISTINCT", "CASE", "WHEN", "THEN", "ELSE", "END",
         "LIMIT", "OFFSET", "FETCH", "INSERT", "UPDATE", "DELETE", "CREATE", "ALTER", "DROP", "TABLE", "VIEW", "INDEX", "WITH", "RECURSIVE", "WINDOW", "OVER",
         "PARTITION", "RANGE", "ROWS", "CROSS", "NATURAL", "USING", "VALUES", "CAST");
-
-    // Unquoted identifiers must be simple and not reserved:
-    private static final Pattern SIMPLE = Pattern.compile("[A-Za-z_][A-Za-z0-9_]*");
 
     /**
      * Creates ANSI identifier quoter.
@@ -68,10 +64,7 @@ public class AnsiIdentifierQuoter implements IdentifierQuoter {
 
     @Override
     public boolean needsQuoting(String identifier) {
-        if (identifier == null || identifier.isEmpty()) return true;
-        if (!SIMPLE.matcher(identifier).matches()) return true;
-        // ANSI folds unquoted identifiers; keep rule simple: quote reserved words.
-        return RESERVED.contains(identifier.toUpperCase());
+        return !IdentifierQuoter.isSimpleAsciiIdentifier(identifier) || RESERVED.contains(identifier.toUpperCase());
     }
 
     /**

@@ -6,6 +6,8 @@ all 35 dialect/workload pairs.
 
 [Detailed parser performance report](../docs/reports/SQM_PARSER_PERFORMANCE.md)
 
+[Detailed renderer performance report](../docs/reports/SQM_RENDERER_PERFORMANCE.md)
+
 ```powershell
 mvn -Pbenchmarks -pl sqm-benchmarks -am '-Dmaven.javadoc.skip=true' package
 java -jar sqm-benchmarks/target/benchmarks.jar -l
