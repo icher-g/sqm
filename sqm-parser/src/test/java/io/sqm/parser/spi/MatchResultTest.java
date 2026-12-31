@@ -1,6 +1,7 @@
 package io.sqm.parser.spi;
 
 import io.sqm.core.ColumnExpr;
+import io.sqm.core.Statement;
 import org.junit.jupiter.api.Test;
 
 import static io.sqm.dsl.Dsl.col;
@@ -28,11 +29,16 @@ class MatchResultTest {
     }
 
     @Test
-    void shouldCreateNotMatchedResult() {
+    void shouldReturnNotMatchedResult() {
         var matchResult = MatchResult.<ColumnExpr>notMatched();
 
         assertFalse(matchResult.match());
         assertNull(matchResult.result());
+    }
+
+    @Test
+    void shouldReuseNotMatchedResultAcrossTypes() {
+        assertSame(MatchResult.<ColumnExpr>notMatched(), MatchResult.<Statement>notMatched());
     }
 
     @Test
@@ -41,7 +47,7 @@ class MatchResultTest {
         var match1 = MatchResult.matched(parseResult);
         var match2 = MatchResult.matched(parseResult);
         var notMatch1 = MatchResult.<ColumnExpr>notMatched();
-        var notMatch2 = MatchResult.<ColumnExpr>notMatched();
+        var notMatch2 = new MatchResult<ColumnExpr>(false, null);
 
         assertEquals(match1, match2);
         assertEquals(notMatch1, notMatch2);

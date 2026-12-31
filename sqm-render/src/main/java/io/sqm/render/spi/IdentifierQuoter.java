@@ -13,6 +13,32 @@ import io.sqm.core.QuoteStyle;
  */
 public interface IdentifierQuoter {
     /**
+     * Checks the simple ASCII identifier syntax used by the built-in quoters.
+     * The first character must be an ASCII letter or underscore. Later
+     * characters may also be ASCII digits. Dialects check reserved words separately.
+     *
+     * @param identifier identifier to check, possibly {@code null}
+     * @return whether the identifier matches the simple ASCII syntax
+     */
+    static boolean isSimpleAsciiIdentifier(String identifier) {
+        if (identifier == null || identifier.isEmpty() || !isAsciiIdentifierStart(identifier.charAt(0))) {
+            return false;
+        }
+
+        for (int i = 1; i < identifier.length(); i++) {
+            char ch = identifier.charAt(i);
+            if (!isAsciiIdentifierStart(ch) && (ch < '0' || ch > '9')) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static boolean isAsciiIdentifierStart(char ch) {
+        return ch == '_' || (ch >= 'A' && ch <= 'Z') || (ch >= 'a' && ch <= 'z');
+    }
+
+    /**
      * Puts the identifier inside the quotes supported by the dialect.
      *
      * @param identifier the identifier to quote.

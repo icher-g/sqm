@@ -2,6 +2,7 @@ package io.sqm.parser;
 
 import io.sqm.core.ExprSelectItem;
 import io.sqm.core.Expression;
+import io.sqm.core.Node;
 import io.sqm.core.SelectItem;
 import io.sqm.parser.core.Cursor;
 import io.sqm.parser.core.Token;
@@ -18,8 +19,18 @@ import static org.junit.jupiter.api.Assertions.*;
 class ParseContextTest {
 
     @Test
-    void parseListUsesTheRegisteredParserForCommaAndWhitespaceLists() {
-        var repository = new DefaultParsersRepository();
+    void parseListResolvesTheRegisteredItemParserOncePerNonemptyList() {
+        var repository = new DefaultParsersRepository() {
+            private int itemLookups;
+
+            @Override
+            public <T extends Node> Parser<T> get(Class<T> type) {
+                if (type == Expression.class) {
+                    itemLookups++;
+                }
+                return super.get(type);
+            }
+        };
         var item = new SingleTokenExpressionParser();
         repository.register(item);
         repository.registerListParser(new ExpressionListParser(item, false));
@@ -28,14 +39,18 @@ class ParseContextTest {
         var commaList = context.parseList(Expression.class, Cursor.of("(a,b)", context.identifierQuoting()));
         assertTrue(commaList.ok(), commaList.errorMessage());
         assertEquals(List.of(lit(1), lit(1)), commaList.value());
+        assertEquals(1, repository.itemLookups);
 
         repository.registerListParser(new ExpressionListParser(item, true));
         var spaceList = context.parseList(Expression.class, Cursor.of("(a b)", context.identifierQuoting()));
-        var emptyList = context.parseList(Expression.class, Cursor.of("()", context.identifierQuoting()));
         assertTrue(spaceList.ok(), spaceList.errorMessage());
         assertEquals(commaList.value(), spaceList.value());
+        assertEquals(2, repository.itemLookups);
+
+        var emptyList = context.parseList(Expression.class, Cursor.of("()", context.identifierQuoting()));
         assertTrue(emptyList.ok(), emptyList.errorMessage());
         assertTrue(emptyList.value().isEmpty());
+        assertEquals(2, repository.itemLookups);
         assertTrue(context.callstack().isEmpty());
     }
 
@@ -47,10 +62,15 @@ class ParseContextTest {
         assertTrue(Objects.requireNonNull(missing.errorMessage()).contains("No list parser registered"));
 
         var item = new SingleTokenExpressionParser();
-        repository.register(item);
         repository.registerListParser(new ExpressionListParser(item, false));
+        var missingItem = context.parseList(Expression.class, Cursor.of("(a,b)", context.identifierQuoting()));
+        assertEquals("No handler registered for entity=" + Expression.class.getName(), missingItem.errorMessage());
+
+        repository.register(item);
         var malformed = context.parseList(Expression.class, Cursor.of("a", context.identifierQuoting()));
         assertEquals("Expected '(' at 0", malformed.errorMessage());
+        var malformedItem = context.parseList(Expression.class, Cursor.of("(a,1)", context.identifierQuoting()));
+        assertEquals("Expected identifier at 3", malformedItem.errorMessage());
         assertTrue(context.callstack().isEmpty());
     }
 
@@ -133,6 +153,34 @@ class ParseContextTest {
     }
 
     @Test
+    void optionalInfixMatchSkipsAnUnregisteredParser() {
+        var ctx = TestSupport.context(new DefaultParsersRepository());
+        var cur = Cursor.of("x", ctx.identifierQuoting());
+
+        assertFalse(ctx.parseIfRegisteredAndMatch(Expression.class, lit(1), cur).match());
+        var required = ctx.parseIfMatch(Expression.class, lit(1), cur);
+
+        assertTrue(required.match());
+        assertTrue(required.result().isError());
+        assertEquals("x", cur.peek().lexeme());
+        assertTrue(ctx.callstack().isEmpty());
+    }
+
+    @Test
+    void optionalInfixMatchReportsAnIncompatibleRegisteredParser() {
+        var repo = new DefaultParsersRepository().register(new SingleTokenExpressionParser());
+        var ctx = TestSupport.context(repo);
+        var cur = Cursor.of("x", ctx.identifierQuoting());
+
+        var match = ctx.parseIfRegisteredAndMatch(Expression.class, lit(1), cur);
+
+        assertTrue(match.match());
+        assertTrue(match.result().isError());
+        assertEquals("x", cur.peek().lexeme());
+        assertTrue(ctx.callstack().isEmpty());
+    }
+
+    @Test
     void parseInfixErrorsWhenParserDoesNotSupportInfix() {
         var repo = new DefaultParsersRepository();
         repo.register(Expression.class, new SingleTokenExpressionParser());
@@ -170,7 +218,8 @@ class ParseContextTest {
     private static final class SingleTokenExpressionParser implements Parser<Expression> {
         @Override
         public ParseResult<? extends Expression> parse(Cursor cur, ParseContext ctx) {
-            cur.advance();
+            assertSame(Expression.class, ctx.callstack().peek());
+            cur.expect("Expected identifier", TokenType.IDENT);
             return ParseResult.ok(Expression.literal(1));
         }
 

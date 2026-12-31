@@ -1,10 +1,14 @@
 package io.sqm.parser.oracle;
 
+import io.sqm.core.PriorExpr;
+import io.sqm.core.SequenceValueExpr;
 import io.sqm.parser.ansi.NotPredicateParser;
 import io.sqm.parser.ansi.PowerArithmeticExprParser;
 import io.sqm.parser.spi.ParsersRepository;
 
 import static io.sqm.parser.ansi.Parsers.ansiCopy;
+import static io.sqm.parser.core.TokenType.IDENT;
+import static io.sqm.parser.core.TokenType.PRIOR;
 
 /**
  * Entry point for Oracle parser registrations.
@@ -74,6 +78,8 @@ public final class Parsers {
             .register(new SampledTableParser())
             .register(new PriorExprParser())
             .register(new PatternRecognitionTableParser())
-            .register(new LimitOffsetParser());
+            .register(new LimitOffsetParser())
+            .registerAtomicHints(SequenceValueExpr.class, IDENT)
+            .registerAtomicHints(PriorExpr.class, PRIOR);
     }
 }

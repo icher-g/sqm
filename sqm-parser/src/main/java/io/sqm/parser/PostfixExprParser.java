@@ -16,7 +16,7 @@ import static io.sqm.parser.spi.ParseResult.ok;
  * transform an already parsed left-hand-side (LHS) expression.</p>
  *
  * <p>Postfix parsing is implemented as a loop: after a base expression is parsed,
- * the parser tries to match known postfix constructs at the current cursor
+ * the parser tries the registered postfix constructs at the current cursor
  * position. When a postfix construct matches, it produces a new expression node
  * that becomes the new LHS, and the loop continues. The loop stops when no
  * postfix construct matches.</p>
@@ -36,7 +36,8 @@ import static io.sqm.parser.spi.ParseResult.ok;
  * <p>Matching is delegated to the {@link ParseContext} via
  * {@link ParseContext#parseIfMatch(Class, Node, Cursor)}. Each postfix parser
  * decides whether it applies at the current cursor position and, if so, returns
- * the transformed result.</p>
+ * the transformed result. The context supplies the candidates in registration
+ * order and can filter them by the current token type.</p>
  */
 public class PostfixExprParser {
 
@@ -63,68 +64,29 @@ public class PostfixExprParser {
      * @return a parsed expression result (success or error)
      */
     public ParseResult<? extends Expression> parse(Cursor cur, ParseContext ctx) {
-        // parse base expression
         var left = atomicParser.parse(cur, ctx);
-        if (left.isError()) {
-            return left;
+        while (left.ok()) {
+            var matched = parseDialectPostfix(left.value(), cur, ctx);
+            if (!matched.match()) {
+                var candidates = ctx.postfixTypes(cur.peek().type());
+                for (Class<? extends Expression> candidate : candidates) {
+                    matched = ctx.parseIfMatch(candidate, left.value(), cur);
+                    if (matched.match()) {
+                        break;
+                    }
+                }
+            }
+            if (!matched.match()) {
+                return ok(left.value());
+            }
+            left = matched.result();
         }
-
-        // parse postfix operators
-        while (true) {
-            var dialect = parseDialectPostfix(left.value(), cur, ctx);
-            if (dialect.match()) {
-                left = dialect.result();
-                if (left.isError()) return left;
-                continue;
-            }
-
-            // support of a::int::text
-            MatchResult<? extends Expression> matched = ctx.parseIfMatch(CastExpr.class, left.value(), cur);
-            if (matched.match()) {
-                left = matched.result();
-                if (left.isError()) return left;
-                continue;
-            }
-
-            // support of arr[1][2]
-            matched = ctx.parseIfMatch(ArraySubscriptExpr.class, left.value(), cur);
-            if (matched.match()) {
-                left = matched.result();
-                if (left.isError()) return left;
-                continue;
-            }
-
-            // support of arr[1:5], arr[:5], arr[1:] or arr[:]
-            matched = ctx.parseIfMatch(ArraySliceExpr.class, left.value(), cur);
-            if (matched.match()) {
-                left = matched.result();
-                if (left.isError()) return left;
-                continue;
-            }
-
-            // support of expr COLLATE collation
-            matched = ctx.parseIfMatch(CollateExpr.class, left.value(), cur);
-            if (matched.match()) {
-                left = matched.result();
-                if (left.isError()) return left;
-                continue;
-            }
-
-            // support of PostgreSQL AT TIME ZONE
-            matched = ctx.parseIfMatch(AtTimeZoneExpr.class, left.value(), cur);
-            if (matched.match()) {
-                left = matched.result();
-                if (left.isError()) return left;
-                continue;
-            }
-            break;
-        }
-
-        return ok(left.value());
+        return left;
     }
 
     /**
      * Attempts a dialect-specific suffix before shared postfix rules.
+     *
      * @param lhs already parsed expression
      * @param cur token cursor
      * @param ctx parse context

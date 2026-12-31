@@ -28,6 +28,10 @@ class DefaultRenderersRepositoryTest {
         assertSame(renderer, repo.getFor(Dsl.col("a")));
         assertSame(renderer, repo.require(ColumnExpr.class));
         assertSame(renderer, repo.requireFor(Dsl.col("b")));
+
+        var replacement = new ColumnRenderer();
+        repo.register(replacement);
+        assertSame(replacement, repo.requireFor(Dsl.col("c")));
     }
 
     @Test

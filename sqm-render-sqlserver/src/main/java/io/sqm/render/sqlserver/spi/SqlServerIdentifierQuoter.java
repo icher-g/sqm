@@ -6,14 +6,12 @@ import io.sqm.render.spi.IdentifierQuoter;
 
 import java.util.HashSet;
 import java.util.Set;
-import java.util.regex.Pattern;
 
 /**
  * SQL Server identifier quoting rules.
  */
 public class SqlServerIdentifierQuoter implements IdentifierQuoter {
 
-    private static final Pattern SIMPLE = Pattern.compile("[A-Za-z_][A-Za-z0-9_]*");
     private static final Set<String> RESERVED;
 
     static {
@@ -93,9 +91,7 @@ public class SqlServerIdentifierQuoter implements IdentifierQuoter {
 
     @Override
     public boolean needsQuoting(String identifier) {
-        if (identifier == null || identifier.isEmpty()) return true;
-        if (!SIMPLE.matcher(identifier).matches()) return true;
-        return RESERVED.contains(identifier.toUpperCase());
+        return !IdentifierQuoter.isSimpleAsciiIdentifier(identifier) || RESERVED.contains(identifier.toUpperCase());
     }
 
     /**

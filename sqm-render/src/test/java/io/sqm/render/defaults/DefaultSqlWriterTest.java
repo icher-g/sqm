@@ -33,6 +33,17 @@ class DefaultSqlWriterTest {
     }
 
     @Test
+    void preservesSqlWhenTheBufferGrows() {
+        var ctx = RenderContext.of(new RenderTestDialect());
+        var writer = new DefaultSqlWriter(ctx);
+        var text = "x".repeat(2_048);
+
+        writer.append("SELECT '").append(text).append("\u03C0'").newline().indent().append("FROM t");
+
+        assertEquals("SELECT '" + text + "\u03C0'\n  FROM t", writer.toText(List.of()).sql());
+    }
+
+    @Test
     void appendsNodesAndCommaSeparatedLists() {
         var dialect = new RenderTestDialect()
             .register(new ColumnRenderer());

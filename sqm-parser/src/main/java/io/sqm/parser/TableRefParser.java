@@ -113,7 +113,7 @@ public class TableRefParser implements Parser<TableRef> {
 
         TableRef table = result.value();
         while (true) {
-            MatchResult<? extends TableRef> matched = parseTransformIfRegistered(PivotTable.class, table, cur, ctx);
+            MatchResult<? extends TableRef> matched = ctx.parseIfRegisteredAndMatch(PivotTable.class, table, cur);
             if (matched.match()) {
                 if (matched.result().isError()) {
                     return matched.result();
@@ -122,7 +122,7 @@ public class TableRefParser implements Parser<TableRef> {
                 continue;
             }
 
-            matched = parseTransformIfRegistered(PatternRecognitionTable.class, table, cur, ctx);
+            matched = ctx.parseIfRegisteredAndMatch(PatternRecognitionTable.class, table, cur);
             if (matched.match()) {
                 if (matched.result().isError()) {
                     return matched.result();
@@ -131,7 +131,7 @@ public class TableRefParser implements Parser<TableRef> {
                 continue;
             }
 
-            matched = parseTransformIfRegistered(UnpivotTable.class, table, cur, ctx);
+            matched = ctx.parseIfRegisteredAndMatch(UnpivotTable.class, table, cur);
             if (matched.match()) {
                 if (matched.result().isError()) {
                     return matched.result();
@@ -140,7 +140,7 @@ public class TableRefParser implements Parser<TableRef> {
                 continue;
             }
 
-            matched = parseTransformIfRegistered(SampledTable.class, table, cur, ctx);
+            matched = ctx.parseIfRegisteredAndMatch(SampledTable.class, table, cur);
             if (matched.match()) {
                 if (matched.result().isError()) {
                     return matched.result();
@@ -151,17 +151,5 @@ public class TableRefParser implements Parser<TableRef> {
 
             return ParseResult.ok(table);
         }
-    }
-
-    private static <T extends TableRef> MatchResult<? extends TableRef> parseTransformIfRegistered(
-        Class<T> type,
-        TableRef table,
-        Cursor cur,
-        ParseContext ctx
-    ) {
-        if (ctx.parsers().get(type) == null) {
-            return MatchResult.notMatched();
-        }
-        return ctx.parseIfMatch(type, table, cur);
     }
 }

@@ -7,6 +7,8 @@ import io.sqm.parser.spi.InfixParser;
 import io.sqm.parser.spi.MatchableParser;
 import io.sqm.parser.spi.ParseContext;
 import io.sqm.parser.spi.ParseResult;
+import io.sqm.parser.spi.Parser;
+import io.sqm.parser.spi.ParsersRepository;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -81,15 +83,27 @@ class TableRefParserTest {
     }
 
     @Test
-    void appliesRegisteredSampledTableTransform() {
-        var repo = contextWithTableRefParsers().parsers()
-            .register(SampledTable.class, new MatchingSampledTableParser());
-        var ctx = TestSupport.context(repo);
+    void appliesRegisteredSampledTableTransformWithOneLookupPerProbe() {
+        var repo = new DefaultParsersRepository() {
+            private int sampledLookups;
+
+            @Override
+            public <T extends Node> Parser<T> get(Class<T> type) {
+                if (type == SampledTable.class) {
+                    sampledLookups++;
+                }
+                return super.get(type);
+            }
+        };
+        repo.register(new MatchingSampledTableParser());
+        var ctx = contextWithTableRefParsers(repo);
 
         var result = ctx.parse(TableRef.class, "table sampled");
 
         assertTrue(result.ok(), result.errorMessage());
         assertInstanceOf(SampledTable.class, result.value());
+        assertEquals(2, repo.sampledLookups);
+        assertTrue(ctx.callstack().isEmpty());
     }
 
     @Test
@@ -127,8 +141,11 @@ class TableRefParserTest {
     }
 
     private static ParseContext contextWithTableRefParsers() {
-        var repo = new DefaultParsersRepository()
-            .register(TableRef.class, new TableRefParser())
+        return contextWithTableRefParsers(new DefaultParsersRepository());
+    }
+
+    private static ParseContext contextWithTableRefParsers(ParsersRepository repo) {
+        repo.register(TableRef.class, new TableRefParser())
             .register(Lateral.class, new LateralParser())
             .register(QueryTable.class, new QueryTableParser())
             .register(ValuesTable.class, new ValuesTableParser())
@@ -290,6 +307,7 @@ class TableRefParserTest {
     private static final class MatchingSampledTableParser implements MatchableParser<SampledTable>, InfixParser<TableRef, SampledTable> {
         @Override
         public boolean match(Cursor cur, ParseContext ctx) {
+            assertSame(SampledTable.class, ctx.callstack().peek());
             return cur.match(TokenType.IDENT) && "sampled".equalsIgnoreCase(cur.peek().lexeme());
         }
 
@@ -300,6 +318,7 @@ class TableRefParserTest {
 
         @Override
         public ParseResult<SampledTable> parse(TableRef source, Cursor cur, ParseContext ctx) {
+            assertSame(SampledTable.class, ctx.callstack().peek());
             cur.expect("Expected sampled marker", TokenType.IDENT);
             return ParseResult.ok(SampledTable.of(source, TableSampleSpec.of(
                 TableSampleSpec.SampleMethod.SYSTEM,

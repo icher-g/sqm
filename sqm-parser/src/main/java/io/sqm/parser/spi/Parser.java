@@ -174,9 +174,15 @@ public interface Parser<T extends Node> extends Handler<T> {
     }
 
     private <R extends Node, C extends R> ParseResult<List<R>> parseItems(Class<C> clazz, Cursor cur, ParseContext ctx, BooleanSupplier hasNext) {
+        Parser<C> itemParser;
+        try {
+            itemParser = ctx.parsers().require(clazz);
+        } catch (Exception e) {
+            return error(e.getMessage(), -1);
+        }
         List<R> items = new ArrayList<>();
         do {
-            var result = ctx.parse(clazz, cur);
+            var result = ctx.parse(itemParser, cur);
             if (!result.ok()) {
                 return error(result);
             }

@@ -1,15 +1,21 @@
 package io.sqm.parser.sqlserver;
 
+import io.sqm.core.FunctionExpr;
+import io.sqm.core.SequenceValueExpr;
 import io.sqm.parser.PostfixExprParser;
 import io.sqm.parser.spi.ParsersRepository;
 import io.sqm.parser.ansi.PowerArithmeticExprParser;
+
+import static io.sqm.parser.ansi.Parsers.ansiCopy;
+import static io.sqm.parser.core.TokenType.IDENT;
+import static io.sqm.parser.core.TokenType.NEXT;
 
 /**
  * Registry entry point for SQL Server parser implementations.
  */
 public final class Parsers {
 
-    private static final ParsersRepository DEFAULT_REPOSITORY = registerDefaults(io.sqm.parser.ansi.Parsers.ansiCopy());
+    private static final ParsersRepository DEFAULT_REPOSITORY = registerDefaults(ansiCopy());
 
     private Parsers() {
     }
@@ -52,6 +58,8 @@ public final class Parsers {
             .register(new SelectQueryParser())
             .register(new CompositeQueryParser())
             .register(new ResultClauseParser())
-            .register(new RelationResultTargetParser());
+            .register(new RelationResultTargetParser())
+            .registerAtomicHints(FunctionExpr.class, IDENT)
+            .registerAtomicHints(SequenceValueExpr.class, NEXT);
     }
 }

@@ -13,6 +13,14 @@ class AnsiIdentifierQuoterTest {
     private final AnsiIdentifierQuoter quoter = new AnsiIdentifierQuoter();
 
     @Test
+    void quoteIfNeededUsesAsciiSyntaxAndReservedWords() {
+        assertEquals("_name9", quoter.quoteIfNeeded("_name9"));
+        assertEquals("\"9name\"", quoter.quoteIfNeeded("9name"));
+        assertEquals("\"caf\u00E9\"", quoter.quoteIfNeeded("caf\u00E9"));
+        assertEquals("\"SeLeCt\"", quoter.quoteIfNeeded("SeLeCt"));
+    }
+
+    @Test
     void quoteWithStyleSupportsAnsiDoubleQuotesOnly() {
         assertEquals("\"select\"", quoter.quote("select", QuoteStyle.NONE));
         assertEquals("\"x\"", quoter.quote("x", QuoteStyle.DOUBLE_QUOTE));

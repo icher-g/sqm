@@ -1,7 +1,12 @@
 package io.sqm.parser.spi;
 
+import io.sqm.core.Expression;
 import io.sqm.core.Node;
 import io.sqm.core.repos.HandlersRepository;
+import io.sqm.parser.AtomicExprParser;
+import io.sqm.parser.core.TokenType;
+
+import java.util.List;
 
 /**
  * A base interface for the spec parsers' repository.
@@ -115,5 +120,62 @@ public interface ParsersRepository extends HandlersRepository<Parser<?>> {
      */
     default ParsersRepository registerListParser(ListParser<?> parser) {
         throw new UnsupportedOperationException("List parser registration is not supported by this repository");
+    }
+
+    /**
+     * Supplies the possible leading tokens for a registered shared atomic parser.
+     * Hints must cover every token the parser can match. Omit the hints to allow
+     * every token. Replacing a parser clears its hints. Repositories without
+     * atomic filtering support may ignore them.
+     *
+     * @param type          target type in {@link AtomicExprParser#defaultAtomicTypes(boolean)}
+     * @param leadingTokens possible first token types
+     * @return this repository
+     */
+    default ParsersRepository registerAtomicHints(Class<? extends Expression> type, TokenType... leadingTokens) {
+        throw new UnsupportedOperationException("Atomic hints registration is not supported by this repository");
+    }
+
+    /**
+     * Adds an already registered parser target to postfix dispatch. New target
+     * types are tried in registration order. Updating a target's hints keeps its
+     * position. The handler must implement {@link MatchableParser} and
+     * {@link InfixParser} and accept an expression as its left operand. The token
+     * types must include every possible match. Omit them to allow every token.
+     * Replacing a handler through {@link #register(Parser)} clears its hints.
+     *
+     * @param type          target type of the registered parser
+     * @param leadingTokens possible first token types of the postfix syntax
+     * @return this repository
+     * @throws IllegalArgumentException      if the type has no compatible registered handler
+     * @throws UnsupportedOperationException if the repository has no postfix dispatch support
+     */
+    default ParsersRepository registerPostfixHints(Class<? extends Expression> type, TokenType... leadingTokens) {
+        throw new UnsupportedOperationException("Postfix hints registration is not supported by this repository");
+    }
+
+    /**
+     * Returns the shared atomic candidates for the next token and scope in
+     * grammar precedence order. The default returns all candidates valid in
+     * that scope.
+     *
+     * @param token        the next token type
+     * @param patternScope whether pattern-specific expressions are available
+     * @return eligible shared atomic parser target types
+     */
+    default List<Class<? extends Expression>> atomicTypes(TokenType token, boolean patternScope) {
+        return AtomicExprParser.defaultAtomicTypes(patternScope);
+    }
+
+    /**
+     * Returns the registered postfix targets eligible for the next token, in
+     * dispatch order. The default returns an empty list. A repository can
+     * return the same ordered candidates for every token to allow all probes.
+     *
+     * @param token the next token type
+     * @return eligible postfix parser target types
+     */
+    default List<Class<? extends Expression>> postfixTypes(TokenType token) {
+        return List.of();
     }
 }
