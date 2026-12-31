@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [v0.5.2] - 2026-12-31
+
 ### Added
 - Registered `HintRenderer` implementations can render statement and table hints, omit them, or replace them with ordinary SQL comments ([#525](https://github.com/icher-g/sqm/issues/525)).
 - MySQL registers a `ListRenderer<StatementHint>` for grouped optimizer hint comments.
@@ -10,7 +12,7 @@
 - Added JMH benchmarks for SQL tokenization, parsing, and rendering across 35 cases in ANSI, PostgreSQL, MySQL, SQL Server, and Oracle. [Current parser and renderer throughput](docs/reports/SQM_THROUGHPUT.md)
 
 ### Changed
-- Future Maven Central releases generate only required MD5/SHA-1 checksums and exclude the standalone playground REST application to reduce publishing file count and size. The reusable playground API remains published.
+- The Maven Central bundle includes only the required MD5 and SHA-1 checksums and excludes the standalone playground REST application to reduce publishing file count and size. The reusable playground API remains published.
 - Reduced parser work by filtering atomic and postfix expression candidates by token, reusing unsuccessful match results, and reducing registry lookups for lists and optional table transforms.
 - Reduced renderer work by scanning simple identifiers directly, caching node interfaces by implementation class, and pre-sizing SQL output buffers.
 
